@@ -1,0 +1,350 @@
+/* ---------- Logos de clubs ---------- */
+
+.club-logo {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  padding: 5px;
+  border-radius: 12px;
+  border: 1px solid var(--border);
+  background: var(--white);
+  overflow: hidden;
+  flex-shrink: 0;
+}
+
+.club-logo img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  object-position: center;
+}
+
+.club-logo--sm {
+  width: 36px;
+  height: 36px;
+  padding: 4px;
+  border-radius: 10px;
+}
+
+.club-logo--lg {
+  width: 58px;
+  height: 58px;
+  padding: 7px;
+  border-radius: 16px;
+}
+
+.club-logo--placeholder {
+  padding: 0;
+  border-color: transparent;
+  background: var(--navy-soft);
+  color: var(--navy);
+}
+
+/* ---------- Upload du logo (formulaire club) ---------- */
+
+.logo-upload {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  padding: 14px;
+  border: 1px dashed var(--border-strong);
+  border-radius: var(--radius-sm);
+  background: var(--surface-muted);
+}
+
+.logo-upload__body {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+}
+
+.logo-upload__actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.logo-upload__label {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  height: 34px;
+  padding: 0 12px;
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-xs);
+  background: var(--white);
+  color: var(--navy);
+  font-size: 12.5px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: border-color var(--transition), color var(--transition);
+}
+
+.logo-upload__label:hover {
+  border-color: var(--blue);
+  color: var(--blue);
+}
+
+.logo-upload__note {
+  font-size: 11.5px;
+  color: var(--text-soft);
+}
+
+/* ---------- Grille et cartes de clubs ---------- */
+
+.club-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 18px;
+}
+
+.club-card {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  padding: 20px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  box-shadow: var(--shadow-xs);
+  transition: border-color var(--transition), box-shadow var(--transition),
+    transform var(--transition);
+}
+
+.club-card:hover {
+  border-color: var(--border-strong);
+  box-shadow: var(--shadow-sm);
+  transform: translateY(-2px);
+}
+
+.club-card__top {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.club-card__icon {
+  width: 44px;
+  height: 44px;
+  border-radius: 12px;
+  display: grid;
+  place-items: center;
+  background: var(--navy-soft);
+  color: var(--navy);
+  flex-shrink: 0;
+}
+
+.club-card__title {
+  font-size: 15.5px;
+  letter-spacing: -0.015em;
+  margin-top: 12px;
+}
+
+.club-card__description {
+  font-size: 12.5px;
+  color: var(--text-muted);
+  line-height: 1.55;
+  display: -webkit-box;
+  -webkit-line-clamp: 3;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  min-height: 58px;
+}
+
+.club-card__meta {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  flex-wrap: wrap;
+  padding-top: 12px;
+  border-top: 1px solid var(--border);
+  font-size: 11.5px;
+  color: var(--text-soft);
+}
+
+.club-card__meta-item {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+
+.club-card__footer {
+  margin-top: auto;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+/* ---------- Détails d'un club ---------- */
+
+.detail-hero {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 22px;
+  padding: 26px;
+  flex-wrap: wrap;
+}
+
+.detail-hero__identity {
+  display: flex;
+  align-items: flex-start;
+  gap: 16px;
+  min-width: 0;
+}
+
+.detail-hero__icon {
+  width: 58px;
+  height: 58px;
+  border-radius: 16px;
+  display: grid;
+  place-items: center;
+  background: var(--navy-soft);
+  color: var(--navy);
+  flex-shrink: 0;
+}
+
+.detail-hero__title {
+  font-size: 24px;
+  letter-spacing: -0.03em;
+}
+
+.detail-hero__badges {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+  margin-top: 8px;
+}
+
+.detail-hero__description {
+  margin-top: 12px;
+  color: var(--text-muted);
+  font-size: 13.5px;
+  max-width: 720px;
+  white-space: pre-line;
+}
+
+.detail-hero__actions {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  flex-wrap: wrap;
+}
+
+.detail-meta-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  border-top: 1px solid var(--border);
+}
+
+.detail-meta {
+  padding: 18px 22px;
+  border-right: 1px solid var(--border);
+}
+
+.detail-meta:last-child {
+  border-right: none;
+}
+
+.detail-meta__label {
+  font-size: 11.5px;
+  color: var(--text-soft);
+}
+
+.detail-meta__value {
+  font-size: 16px;
+  font-weight: 650;
+  color: var(--navy);
+  margin-top: 2px;
+}
+
+.detail-meta__value--sm {
+  font-size: 13px;
+}
+
+/* ---------- Membres ---------- */
+
+.member-list {
+  display: flex;
+  flex-direction: column;
+}
+
+.member-item {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 12px 22px;
+  border-bottom: 1px solid var(--border);
+}
+
+.member-item:last-child {
+  border-bottom: none;
+}
+
+.member-item__body {
+  flex: 1;
+  min-width: 0;
+}
+
+.member-item__name {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--navy);
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.member-item__meta {
+  font-size: 11.5px;
+  color: var(--text-soft);
+  margin-top: 1px;
+}
+
+/* ---------- Sélecteur de club (désignation) ---------- */
+
+.club-choice {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  padding: 11px 12px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  background: var(--white);
+  text-align: left;
+  transition: border-color var(--transition), background var(--transition);
+}
+
+.club-choice:hover {
+  border-color: var(--border-strong);
+  background: var(--surface-muted);
+}
+
+.club-choice.is-active {
+  border-color: rgba(0, 199, 217, 0.5);
+  background: var(--cyan-soft);
+}
+
+.club-choice__body {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+}
+
+.club-choice .club-mini__name,
+.club-choice .club-mini__meta {
+  display: block;
+}

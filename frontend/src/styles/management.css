@@ -1,0 +1,178 @@
+/* ---------- Page de gestion ---------- */
+
+.management-summary {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 14px;
+  margin-bottom: 20px;
+}
+
+.summary-tile {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 15px 17px;
+  background: var(--white);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+}
+
+.summary-tile__icon {
+  width: 34px;
+  height: 34px;
+  border-radius: 9px;
+  display: grid;
+  place-items: center;
+  background: var(--surface-muted);
+  color: var(--text-muted);
+  flex-shrink: 0;
+}
+
+.summary-tile__value {
+  font-size: 19px;
+  font-weight: 700;
+  color: var(--navy);
+  line-height: 1.2;
+}
+
+.summary-tile__label {
+  font-size: 11.5px;
+  color: var(--text-soft);
+}
+
+/* ---------- Désignation des responsables ---------- */
+
+.designation-layout {
+  display: grid;
+  grid-template-columns: 330px minmax(0, 1fr);
+  gap: 20px;
+  align-items: start;
+}
+
+.responsible-card {
+  padding: 20px;
+  border: 1px solid rgba(0, 199, 217, 0.24);
+  border-radius: var(--radius-md);
+  background: linear-gradient(180deg, var(--cyan-soft), #f8fdfe 70%);
+}
+
+.responsible-card--empty {
+  border-color: var(--border);
+  background: var(--surface-muted);
+}
+
+.responsible-card__label {
+  font-size: 11px;
+  font-weight: 650;
+  letter-spacing: 0.07em;
+  text-transform: uppercase;
+  color: var(--text-soft);
+}
+
+.responsible-card__person {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-top: 12px;
+}
+
+.responsible-card__name {
+  font-size: 14.5px;
+  font-weight: 650;
+  color: var(--navy);
+}
+
+.responsible-card__meta {
+  font-size: 12px;
+  color: var(--text-muted);
+}
+
+/* ---------- Profil ---------- */
+
+.profile-layout {
+  display: grid;
+  grid-template-columns: 320px minmax(0, 1fr);
+  gap: 20px;
+  align-items: start;
+}
+
+.profile-summary {
+  padding: 26px 22px;
+  text-align: center;
+}
+
+.profile-summary__avatar-wrap {
+  position: relative;
+  display: inline-block;
+}
+
+.profile-photo-input {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  opacity: 0;
+  overflow: hidden;
+}
+
+.profile-photo-button {
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  border: 2px solid var(--white);
+  background: var(--blue);
+  color: var(--white);
+  display: grid;
+  place-items: center;
+  box-shadow: var(--shadow-sm);
+}
+
+.profile-photo-button:hover {
+  background: var(--blue-dark);
+}
+
+.profile-summary__name {
+  font-size: 18px;
+  font-weight: 650;
+  margin-top: 14px;
+}
+
+.profile-summary__email {
+  font-size: 12.5px;
+  color: var(--text-muted);
+  margin-top: 2px;
+  word-break: break-word;
+}
+
+.profile-summary__badges {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  flex-wrap: wrap;
+  margin-top: 12px;
+}
+
+.profile-summary__meta {
+  margin-top: 20px;
+  padding-top: 18px;
+  border-top: 1px solid var(--border);
+  text-align: left;
+}
+
+.profile-note {
+  margin-top: 16px;
+  font-size: 11.5px;
+  color: var(--text-soft);
+  line-height: 1.5;
+  padding: 10px 12px;
+  border-radius: var(--radius-xs);
+  background: var(--surface-muted);
+  border: 1px solid var(--border);
+}
+
+.profile-photo-preview {
+  margin-bottom: 14px;
+}

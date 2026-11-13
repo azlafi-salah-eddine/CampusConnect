@@ -1,0 +1,32 @@
+
+# Environment variables
+.env
+.env.*
+!.env.example
+
+# Temporary files
+.tmp/
+temp/
+
+# Laravel dependencies
+/backend/vendor/
+/backend/node_modules/
+
+# Laravel generated files
+/backend/storage/*.key
+/backend/bootstrap/cache/*.php
+
+# React dependencies and build
+/frontend/node_modules/
+/frontend/dist/
+
+# Logs
+*.log
+
+# IDE
+.idea/
+.vscode/
+
+# Operating System
+.DS_Store
+Thumbs.db

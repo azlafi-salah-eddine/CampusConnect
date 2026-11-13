@@ -1,0 +1,23 @@
+import { Navigate, Outlet, useLocation } from 'react-router-dom'
+import { FullPageLoader } from '../components/LoadingSpinner'
+import useAuth from '../hooks/useAuth'
+import { dashboardPath } from '../utils/constants'
+
+export default function ProtectedRoute({ roles }) {
+  const { user, loading } = useAuth()
+  const location = useLocation()
+
+  if (loading) {
+    return <FullPageLoader />
+  }
+
+  if (!user) {
+    return <Navigate to="/login" replace state={{ from: location.pathname }} />
+  }
+
+  if (roles && !roles.includes(user.role)) {
+    return <Navigate to={dashboardPath(user.role)} replace />
+  }
+
+  return <Outlet />
+}
