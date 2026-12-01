@@ -3,7 +3,9 @@
 namespace Tests\Feature;
 
 use App\Models\DesignationResponsable;
+use App\Services\DesignationService;
 use Illuminate\Foundation\Testing\DatabaseTransactions;
+use Illuminate\Validation\ValidationException;
 use Laravel\Sanctum\Sanctum;
 use Tests\Concerns\CreatesEduLinkUsers;
 use Tests\TestCase;
@@ -114,5 +116,54 @@ class DesignationTest extends TestCase
             ->assertOk()
             ->assertJsonPath('data.club.responsable.id_utilisateur', $responsable->id_utilisateur)
             ->assertJsonPath('data.membres.0.CNE', $responsable->etudiant->CNE);
+    }
+
+    public function test_stale_club_and_designation_models_are_rechecked_before_writes(): void
+    {
+        $admin = $this->createAdministrateur();
+        $club = $this->createClub($admin);
+        $member = $this->createEtudiant();
+        $this->addAcceptedMember($member, $club);
+        $service = app(DesignationService::class);
+        $designation = $service->designate($admin, $club, $member->getKey());
+        $service->terminate($designation);
+
+        try {
+            $service->terminate($designation);
+            $this->fail('Une désignation terminée ne doit pas être retraitée.');
+        } catch (ValidationException $exception) {
+            $this->assertSame(['designation' => ['Cette désignation est déjà terminée.']], $exception->errors());
+        }
+
+        $club->fresh()->update(['statut' => 'archive']);
+        try {
+            $service->designate($admin, $club, $member->getKey());
+            $this->fail('Le statut actuel du club doit être vérifié.');
+        } catch (ValidationException $exception) {
+            $this->assertArrayHasKey('club', $exception->errors());
+        }
+
+        $this->assertDatabaseHas('DESIGNATION_RESPONSABLE', ['id_designation' => $designation->getKey(), 'statut' => 'terminee']);
+        $this->assertSame(0, DesignationResponsable::where('id_club', $club->getKey())->where('statut', 'active')->count());
+    }
+
+    public function test_members_and_designation_history_have_independent_pagination(): void
+    {
+        $admin = $this->createAdministrateur();
+        $club = $this->createClub($admin);
+        $service = app(DesignationService::class);
+        for ($index = 0; $index < 11; $index++) {
+            $member = $this->createEtudiant();
+            $this->addAcceptedMember($member, $club);
+            $service->designate($admin, $club, $member->getKey());
+        }
+
+        Sanctum::actingAs($admin);
+        $this->getJson('/api/clubs/'.$club->getKey().'/designation?per_page=10&members_page=2&history_page=1')
+            ->assertOk()->assertJsonCount(1, 'data.membres')->assertJsonCount(10, 'data.historique')
+            ->assertJsonPath('data.membres_meta.total', 11)->assertJsonPath('data.historique_meta.total', 11)
+            ->assertJsonPath('data.responsable.etudiant.id_utilisateur', $member->getKey());
+        $this->getJson('/api/clubs/'.$club->getKey().'?per_page=10&page=2')
+            ->assertOk()->assertJsonCount(1, 'data.membres')->assertJsonPath('data.membres_meta.total', 11);
     }
 }

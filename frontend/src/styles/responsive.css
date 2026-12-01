@@ -1,14 +1,10 @@
-@media (max-width: 1280px) {
+﻿@media (max-width: 1280px) {
   .club-grid {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 }
 
 @media (max-width: 1180px) {
-  .grid--stats {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-
   .grid--dashboard {
     grid-template-columns: minmax(0, 1fr);
   }
@@ -29,11 +25,14 @@
 @media (max-width: 1024px) {
   .sidebar {
     transform: translateX(-100%);
+    visibility: hidden;
     box-shadow: var(--shadow-md);
+    transition: transform 220ms ease, visibility 220ms;
   }
 
   .sidebar.is-open {
     transform: translateX(0);
+    visibility: visible;
   }
 
   .sidebar-overlay {
@@ -41,7 +40,7 @@
     position: fixed;
     inset: 0;
     z-index: 45;
-    background: rgba(11, 27, 75, 0.32);
+    background: var(--overlay);
     backdrop-filter: blur(2px);
     animation: fade-in 160ms ease both;
   }
@@ -152,14 +151,6 @@
     grid-template-columns: minmax(0, 1fr);
   }
 
-  .dashboard-welcome {
-    align-items: flex-start;
-  }
-
-  .dashboard-welcome__title {
-    font-size: 19px;
-  }
-
   .modal-overlay {
     padding: 14px;
   }
@@ -168,7 +159,8 @@
     padding: 18px;
   }
 
-  .card__body,
+  .card__header,
+  .card__body:not(.card__body--flush),
   .card--padded {
     padding: 18px;
   }
@@ -183,19 +175,20 @@
 
   .toolbar {
     align-items: stretch;
+    padding: 12px;
   }
 
-  .search-field {
+  .toolbar .search-field {
     min-width: 100%;
     max-width: 100%;
+  }
+
+  .tab {
+    min-height: 40px;
   }
 }
 
 @media (max-width: 560px) {
-  .grid--stats {
-    grid-template-columns: minmax(0, 1fr);
-  }
-
   .app-content {
     padding: 20px 14px 48px;
   }
@@ -247,11 +240,6 @@
 
   .member-item {
     padding: 12px 16px;
-  }
-
-  .data-table th,
-  .data-table td {
-    padding: 11px 14px;
   }
 
   .modal__header,

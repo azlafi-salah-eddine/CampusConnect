@@ -10,6 +10,7 @@ import ConfirmationDialog from '../../components/ConfirmationDialog'
 import EmptyState from '../../components/EmptyState'
 import Icon from '../../components/Icons'
 import LoadingSpinner from '../../components/LoadingSpinner'
+import Pagination from '../../components/Pagination'
 import useAuth from '../../hooks/useAuth'
 import useToast from '../../hooks/useToast'
 import { decideAdhesion, leaveClub, requestJoin } from '../../services/adhesionService'
@@ -29,19 +30,20 @@ export default function ClubDetailsPage() {
   const [leaving, setLeaving] = useState(false)
   const [confirmLeave, setConfirmLeave] = useState(false)
   const [decidingId, setDecidingId] = useState(null)
+  const [pagination, setPagination] = useState({ page: 1, per_page: 20 })
 
   const load = useCallback(async () => {
     setLoading(true)
     setError('')
 
     try {
-      setData(await getClub(clubId))
+      setData(await getClub(clubId, pagination))
     } catch (err) {
       setError(err.message)
     } finally {
       setLoading(false)
     }
-  }, [clubId])
+  }, [clubId, pagination])
 
   useEffect(() => {
     load()
@@ -264,6 +266,8 @@ export default function ClubDetailsPage() {
               ))}
             </div>
           )}
+          <Pagination meta={data.membres_meta} loading={loading} filters={pagination}
+            filter={(key, value) => setPagination((current) => ({ ...current, [key]: value, page: key === 'page' ? value : 1 }))} label="membres" />
         </Card>
 
         <div className="stack">
@@ -286,9 +290,7 @@ export default function ClubDetailsPage() {
                     <div className="profile-inline__body">
                       <p className="profile-inline__name">{club.responsable.nom_complet}</p>
                       <p className="profile-inline__meta">
-                        <span>{club.responsable.CNE}</span>
-                        <span aria-hidden="true">·</span>
-                        <span>{club.responsable.email}</span>
+                        {[club.responsable.CNE, club.responsable.email].filter(Boolean).join(' · ')}
                       </p>
                     </div>
                   </div>

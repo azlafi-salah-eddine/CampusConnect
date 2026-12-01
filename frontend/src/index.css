@@ -5,9 +5,15 @@
 @import './styles/forms.css';
 @import './styles/feedback.css';
 @import './styles/ui.css';
+@import '/src/styles/notifications.css';
+@import '/src/styles/tables.css';
 @import './styles/layout.css';
 @import './styles/auth.css';
+@import './styles/otp.css';
 @import './styles/dashboard.css';
+@import '/src/styles/charts.css';
 @import './styles/clubs.css';
 @import './styles/management.css';
+@import './styles/admin-users.css';
+@import '/src/styles/operations.css';
 @import './styles/responsive.css';

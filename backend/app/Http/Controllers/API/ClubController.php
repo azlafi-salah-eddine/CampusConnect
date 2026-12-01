@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\API;
 
 use App\Http\Controllers\Controller;
+use App\Http\Requests\ListRequest;
 use App\Http\Requests\StoreClubRequest;
 use App\Http\Requests\UpdateClubRequest;
 use App\Http\Resources\AdhesionResource;
@@ -13,12 +14,11 @@ use App\Models\Club;
 use App\Models\User;
 use App\Services\ClubService;
 use Illuminate\Http\JsonResponse;
-use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\AnonymousResourceCollection;
 
 class ClubController extends Controller
 {
-    public function index(Request $request): AnonymousResourceCollection
+    public function index(ListRequest $request): AnonymousResourceCollection
     {
         $user = $request->user();
         $query = Club::query()->with('responsableActif.etudiant.utilisateur');
@@ -33,27 +33,56 @@ class ClubController extends Controller
             $query->where('statut', 'actif');
         }
 
-        $search = trim((string) $request->query('q', ''));
+        $search = trim((string) $request->input('q', ''));
 
         if ($search !== '') {
-            $query->where('nom', 'like', '%'.$search.'%');
+            $query->where(fn ($match) => $match
+                ->where('nom', 'like', '%'.$search.'%')
+                ->orWhere('description', 'like', '%'.$search.'%'));
+        }
+
+        if ($user->isEtudiant() && $request->filled('adhesion_statut')) {
+            $query->whereHas('adhesions', fn ($adhesion) => $adhesion
+                ->where('id_etudiant', $user->getKey())
+                ->where('statut', $request->input('adhesion_statut')));
         }
 
         $clubs = $query
             ->withCount(['membres as membres_count', 'demandesEnAttente as demandes_en_attente_count'])
             ->orderBy('nom')
-            ->get();
+            ->orderBy('id_club')
+            ->paginate($request->pageSize());
 
-        $adhesions = $this->activeAdhesions($user);
+        $clubIds = $clubs->getCollection()->modelKeys();
+        $adhesions = Adhesion::query()
+            ->where('id_etudiant', $user->getKey())
+            ->whereIn('statut', ['en_attente', 'acceptee'])
+            ->whereIn('id_club', $clubIds)
+            ->get()
+            ->keyBy('id_club');
 
-        $clubs->each(function (Club $club) use ($user, $adhesions) {
+        $clubs->getCollection()->each(function (Club $club) use ($user, $adhesions) {
             $this->decorateClub($club, $user, $adhesions->get($club->id_club));
         });
 
-        return ClubResource::collection($clubs);
+        $membershipCounts = $user->isEtudiant()
+            ? Adhesion::query()->where('id_etudiant', $user->getKey())->whereHas('club', fn ($club) => $club->where('statut', 'actif'))
+                ->whereIn('statut', ['acceptee', 'en_attente'])->selectRaw('statut, COUNT(*) AS total')->groupBy('statut')->pluck('total', 'statut')
+            : collect();
+        $clubCounts = [
+            'total' => Club::query()->count(),
+            'actifs' => Club::query()->where('statut', 'actif')->count(),
+            'archives' => Club::query()->where('statut', 'archive')->count(),
+        ];
+
+        return ClubResource::collection($clubs)->additional(['stats' => [
+            ...$clubCounts,
+            'mes_clubs' => (int) ($membershipCounts['acceptee'] ?? 0),
+            'demandes_en_attente' => (int) ($membershipCounts['en_attente'] ?? 0),
+        ]]);
     }
 
-    public function show(Request $request, Club $club): JsonResponse
+    public function show(ListRequest $request, Club $club): JsonResponse
     {
         $this->authorize('view', $club);
 
@@ -61,7 +90,6 @@ class ClubController extends Controller
 
         $club->load([
             'responsableActif.etudiant.utilisateur',
-            'membres.etudiant.utilisateur',
         ])->loadCount(['membres as membres_count', 'demandesEnAttente as demandes_en_attente_count']);
 
         $adhesion = $user->isEtudiant() ? $this->activeAdhesions($user, $club->id_club)->first() : null;
@@ -70,19 +98,19 @@ class ClubController extends Controller
 
         $peutGerer = $user->can('viewRequests', $club);
 
-        $membres = $club->membres
-            ->sortBy(fn (Adhesion $adhesion) => $adhesion->etudiant?->utilisateur?->nom)
-            ->values()
-            ->map(function (Adhesion $adhesion) use ($club) {
-                $etudiant = $adhesion->etudiant;
+        $members = $club->membres()->with('etudiant.utilisateur')
+            ->orderBy('id_adhesion')->paginate($request->pageSize());
 
-                $etudiant->setAttribute(
-                    'est_responsable',
-                    (int) $club->responsableActif?->id_etudiant === (int) $etudiant->id_utilisateur
-                );
+        $membres = $members->getCollection()->map(function (Adhesion $adhesion) use ($club) {
+            $etudiant = $adhesion->etudiant;
 
-                return new EtudiantSummaryResource($etudiant);
-            });
+            $etudiant->setAttribute(
+                'est_responsable',
+                (int) $club->responsableActif?->id_etudiant === (int) $etudiant->id_utilisateur
+            );
+
+            return new EtudiantSummaryResource($etudiant);
+        });
 
         $demandes = $peutGerer
             ? Adhesion::query()
@@ -90,6 +118,7 @@ class ClubController extends Controller
                 ->where('statut', 'en_attente')
                 ->with(['etudiant.utilisateur', 'club'])
                 ->orderBy('date_demande')
+                ->limit(5)
                 ->get()
             : collect();
 
@@ -97,6 +126,7 @@ class ClubController extends Controller
             'data' => [
                 'club' => new ClubResource($club),
                 'membres' => $membres,
+                'membres_meta' => array_diff_key($members->toArray(), array_flip(['data', 'links'])),
                 'demandes_en_attente' => AdhesionResource::collection($demandes)->resolve(),
                 'permissions' => [
                     'peut_rejoindre' => (bool) $club->peut_rejoindre,

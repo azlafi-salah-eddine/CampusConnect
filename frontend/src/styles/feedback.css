@@ -1,4 +1,4 @@
-/* ---------- Alertes ---------- */
+﻿/* ---------- Alertes ---------- */
 
 .alert {
   display: flex;
@@ -42,14 +42,14 @@
 }
 
 .alert__close:hover {
-  background: rgba(11, 27, 75, 0.06);
+  background: var(--navy-soft);
   color: var(--navy);
 }
 
 .alert--info {
   background: var(--blue-soft);
-  border-color: rgba(8, 117, 232, 0.18);
-  color: #245b9e;
+  border-color: var(--blue-edge);
+  color: var(--blue-dark);
 }
 
 .alert--info .alert__title {
@@ -58,28 +58,28 @@
 
 .alert--success {
   background: var(--cyan-soft);
-  border-color: rgba(0, 199, 217, 0.24);
-  color: #106b77;
+  border-color: var(--cyan-edge);
+  color: var(--cyan-dark);
 }
 
 .alert--success .alert__title {
-  color: #0a5c66;
+  color: var(--cyan-dark);
 }
 
 .alert--error {
   background: var(--coral-soft);
-  border-color: rgba(244, 119, 91, 0.28);
-  color: #a8452f;
+  border-color: var(--coral-edge);
+  color: var(--coral-dark);
 }
 
 .alert--error .alert__title {
-  color: #963b26;
+  color: var(--coral-dark);
 }
 
 .alert--warning {
-  background: #fff9f7;
-  border-color: rgba(244, 119, 91, 0.35);
-  color: #a0523e;
+  background: var(--coral-soft);
+  border-color: var(--coral-edge);
+  color: var(--coral-dark);
 }
 
 /* ---------- Modales ---------- */
@@ -87,12 +87,12 @@
 .modal-overlay {
   position: fixed;
   inset: 0;
-  z-index: 100;
+  z-index: 1000;
   display: flex;
   align-items: center;
   justify-content: center;
   padding: 24px;
-  background: rgba(11, 27, 75, 0.36);
+  background: var(--overlay);
   backdrop-filter: blur(3px);
   animation: fade-in 140ms ease both;
   overflow-y: auto;
@@ -106,6 +106,7 @@
   box-shadow: var(--shadow-md);
   animation: fade-up 180ms ease both;
   margin: auto;
+  border: 1px solid var(--border);
 }
 
 .modal--lg {
@@ -117,11 +118,16 @@
   align-items: flex-start;
   justify-content: space-between;
   gap: 14px;
-  padding: 20px 24px 0;
+  padding: 22px 24px 18px;
+  border-bottom: 1px solid var(--border);
+}
+
+.modal__header > div {
+  min-width: 0;
 }
 
 .modal__title {
-  font-size: 18px;
+  font-size: 20px;
   letter-spacing: -0.02em;
 }
 
@@ -129,6 +135,7 @@
   font-size: 13px;
   color: var(--text-muted);
   margin-top: 4px;
+  overflow-wrap: anywhere;
 }
 
 .modal__close {
@@ -157,9 +164,11 @@
   align-items: center;
   justify-content: flex-end;
   gap: 10px;
-  padding: 16px 24px 22px;
+  padding: 16px 24px;
   border-top: 1px solid var(--border);
   flex-wrap: wrap;
+  background: var(--surface-muted);
+  border-radius: 0 0 var(--radius-lg) var(--radius-lg);
 }
 
 .confirm-icon {
@@ -169,90 +178,6 @@
   display: grid;
   place-items: center;
   background: var(--coral-soft);
-  color: var(--coral);
+  color: var(--coral-dark);
   margin-bottom: 14px;
-}
-
-/* ---------- Tableaux ---------- */
-
-.table-wrap {
-  width: 100%;
-  overflow-x: auto;
-}
-
-.data-table {
-  width: 100%;
-  border-collapse: collapse;
-  font-size: 13.5px;
-  min-width: 620px;
-}
-
-.data-table th {
-  text-align: left;
-  padding: 11px 20px;
-  background: var(--surface-muted);
-  border-bottom: 1px solid var(--border);
-  font-size: 11px;
-  font-weight: 650;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
-  color: var(--text-soft);
-  white-space: nowrap;
-}
-
-.data-table td {
-  padding: 14px 20px;
-  border-bottom: 1px solid var(--border);
-  color: var(--text-muted);
-  vertical-align: middle;
-}
-
-.data-table tbody tr {
-  transition: background var(--transition);
-}
-
-.data-table tbody tr:hover {
-  background: #fbfdff;
-}
-
-.data-table tbody tr:last-child td {
-  border-bottom: none;
-}
-
-.data-table__main {
-  display: flex;
-  align-items: center;
-  gap: 11px;
-  min-width: 0;
-}
-
-.data-table__name {
-  font-weight: 600;
-  color: var(--navy);
-  font-size: 13.5px;
-}
-
-.data-table__meta {
-  font-size: 11.5px;
-  color: var(--text-soft);
-}
-
-.data-table__actions {
-  display: flex;
-  align-items: center;
-  gap: 7px;
-  justify-content: flex-end;
-  flex-wrap: wrap;
-}
-
-.data-table td:last-child,
-.data-table th:last-child {
-  text-align: right;
-}
-
-.data-table__truncate {
-  max-width: 320px;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
 }

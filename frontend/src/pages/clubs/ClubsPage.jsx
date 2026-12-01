@@ -1,5 +1,5 @@
-import { useCallback, useEffect, useMemo, useState } from 'react'
-import { Link } from 'react-router-dom'
+import { useCallback, useEffect, useState } from 'react'
+import { Link, useSearchParams } from 'react-router-dom'
 import Alert from '../../components/Alert'
 import Badge from '../../components/Badge'
 import Button from '../../components/Button'
@@ -9,6 +9,7 @@ import EmptyState from '../../components/EmptyState'
 import Icon from '../../components/Icons'
 import LoadingSpinner from '../../components/LoadingSpinner'
 import PageHeader from '../../components/PageHeader'
+import Pagination from '../../components/Pagination'
 import useAuth from '../../hooks/useAuth'
 import useDebouncedValue from '../../hooks/useDebouncedValue'
 import useToast from '../../hooks/useToast'
@@ -17,13 +18,17 @@ import { listClubs } from '../../services/clubService'
 import { clubStatusMeta, statusMeta } from '../../utils/constants'
 
 export default function ClubsPage() {
+  const [searchParams] = useSearchParams()
   const { user } = useAuth()
   const toast = useToast()
   const [clubs, setClubs] = useState([])
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
-  const [search, setSearch] = useState('')
+  const [search, setSearch] = useState(() => searchParams.get('q') || '')
   const [filter, setFilter] = useState('tous')
+  const [pagination, setPagination] = useState({ page: 1, per_page: 20 })
+  const [meta, setMeta] = useState({ current_page: 1, last_page: 1, total: 0 })
+  const [counts, setCounts] = useState({ mes_clubs: 0, demandes_en_attente: 0 })
   const [joiningId, setJoiningId] = useState(null)
   const debouncedSearch = useDebouncedValue(search, 300)
   const isStudent = user?.role === 'etudiant'
@@ -33,29 +38,31 @@ export default function ClubsPage() {
     setError('')
 
     try {
-      setClubs(await listClubs(debouncedSearch ? { q: debouncedSearch } : {}))
+      const result = await listClubs({ ...pagination, q: debouncedSearch || undefined,
+        adhesion_statut: filter === 'mes-clubs' ? 'acceptee' : filter === 'en-attente' ? 'en_attente' : undefined })
+      setClubs(result.clubs)
+      setMeta(result.meta)
+      setCounts(result.stats)
     } catch (err) {
       setError(err.message)
     } finally {
       setLoading(false)
     }
-  }, [debouncedSearch])
+  }, [debouncedSearch, filter, pagination])
 
   useEffect(() => {
     load()
   }, [load])
 
-  const filteredClubs = useMemo(() => {
-    if (filter === 'mes-clubs') {
-      return clubs.filter((club) => club.adhesion_statut === 'acceptee')
-    }
-
-    if (filter === 'en-attente') {
-      return clubs.filter((club) => club.adhesion_statut === 'en_attente')
-    }
-
-    return clubs
-  }, [clubs, filter])
+  const filteredClubs = clubs
+  const selectFilter = (value) => {
+    setFilter(value)
+    setPagination((current) => ({ ...current, page: 1 }))
+  }
+  const changeSearch = (value) => {
+    setSearch(value)
+    setPagination((current) => ({ ...current, page: 1 }))
+  }
 
   const handleJoin = async (club) => {
     setJoiningId(club.id_club)
@@ -74,8 +81,8 @@ export default function ClubsPage() {
     }
   }
 
-  const pendingCount = clubs.filter((club) => club.adhesion_statut === 'en_attente').length
-  const myCount = clubs.filter((club) => club.adhesion_statut === 'acceptee').length
+  const pendingCount = counts.demandes_en_attente
+  const myCount = counts.mes_clubs
 
   return (
     <div>
@@ -123,32 +130,35 @@ export default function ClubsPage() {
                 className="input"
                 placeholder="Rechercher un club par nom…"
                 value={search}
-                onChange={(event) => setSearch(event.target.value)}
+                onChange={(event) => changeSearch(event.target.value)}
                 aria-label="Rechercher un club"
               />
             </div>
           </div>
 
           {isStudent ? (
-            <div className="tabs" role="tablist" aria-label="Filtrer les clubs">
+            <div className="tabs" role="group" aria-label="Filtrer les clubs">
               <button
                 type="button"
                 className={`tab ${filter === 'tous' ? 'is-active' : ''}`.trim()}
-                onClick={() => setFilter('tous')}
+                aria-pressed={filter === 'tous'}
+                onClick={() => selectFilter('tous')}
               >
                 Tous
               </button>
               <button
                 type="button"
                 className={`tab ${filter === 'mes-clubs' ? 'is-active' : ''}`.trim()}
-                onClick={() => setFilter('mes-clubs')}
+                aria-pressed={filter === 'mes-clubs'}
+                onClick={() => selectFilter('mes-clubs')}
               >
                 Mes clubs<span className="tab__count">{myCount}</span>
               </button>
               <button
                 type="button"
                 className={`tab ${filter === 'en-attente' ? 'is-active' : ''}`.trim()}
-                onClick={() => setFilter('en-attente')}
+                aria-pressed={filter === 'en-attente'}
+                onClick={() => selectFilter('en-attente')}
               >
                 En attente<span className="tab__count">{pendingCount}</span>
               </button>
@@ -172,7 +182,7 @@ export default function ClubsPage() {
               }
               action={
                 search ? (
-                  <Button variant="secondary" size="sm" onClick={() => setSearch('')}>
+                  <Button variant="secondary" size="sm" onClick={() => changeSearch('')}>
                     Effacer la recherche
                   </Button>
                 ) : null
@@ -241,6 +251,7 @@ export default function ClubsPage() {
             </div>
           )}
         </div>
+        <Pagination meta={meta} loading={loading} filters={pagination} filter={(key, value) => setPagination((current) => ({ ...current, [key]: value, page: key === 'page' ? value : 1 }))} label="clubs" />
       </Card>
     </div>
   )

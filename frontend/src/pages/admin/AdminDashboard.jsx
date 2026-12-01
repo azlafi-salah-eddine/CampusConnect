@@ -5,15 +5,18 @@ import Badge from '../../components/Badge'
 import Button from '../../components/Button'
 import Card from '../../components/Card'
 import ClubLogo from '../../components/ClubLogo'
+import DashboardWelcome from '../../components/DashboardWelcome'
 import DataTable from '../../components/DataTable'
+import DashboardChart from '../../components/DashboardChart'
 import EmptyState from '../../components/EmptyState'
 import Icon from '../../components/Icons'
 import LoadingSpinner from '../../components/LoadingSpinner'
 import StatCard from '../../components/StatCard'
+import OperationsDashboard from '../../components/OperationsDashboard'
 import useAuth from '../../hooks/useAuth'
 import { getAdminDashboard } from '../../services/dashboardService'
 import { clubStatusMeta } from '../../utils/constants'
-import { formatDate, formatDateTime, formatLongDate } from '../../utils/format'
+import { formatDate, formatDateTime } from '../../utils/format'
 
 export default function AdminDashboard() {
   const { user } = useAuth()
@@ -58,6 +61,7 @@ export default function AdminDashboard() {
     },
     {
       key: 'statut',
+      width: '17%',
       label: 'Statut',
       render: (club) => {
         const meta = clubStatusMeta(club.statut)
@@ -76,36 +80,36 @@ export default function AdminDashboard() {
     },
     {
       key: 'date_creation',
+      width: '19%',
       label: 'Créé le',
       render: (club) => formatDate(club.date_creation),
     },
   ]
 
   return (
-    <div className="stack">
-      <section className="dashboard-welcome">
-        <div className="dashboard-welcome__text">
-          <div className="dashboard-welcome__avatar" aria-hidden="true">
-            {(user?.prenom?.[0] || '') + (user?.nom?.[0] || '')}
-          </div>
-          <div>
-            <h1 className="dashboard-welcome__title">Bonjour, {user?.prenom} </h1>
-            <p className="dashboard-welcome__subtitle">
-              {formatLongDate()} · Administration EduLink
-            </p>
-          </div>
-        </div>
-        <div className="dashboard-welcome__actions">
-          <Link to="/admin/clubs" className="btn btn--secondary">
-            <Icon name="settings" size={16} />
-            Gérer les clubs
-          </Link>
-          <Link to="/admin/responsables" className="btn btn--primary">
-            <Icon name="shield" size={16} />
-            Désigner un responsable
-          </Link>
-        </div>
-      </section>
+    <div className="stack dashboard">
+      <DashboardWelcome
+        user={user}
+        context="Administration EduLink"
+        message="Pilotez les comptes, les clubs et les demandes de votre campus depuis un même espace."
+      >
+        <Link to="/admin/utilisateurs" className="btn btn--accent">
+          <Icon name="user" size={16} />
+          Gérer les utilisateurs
+        </Link>
+        <Link to="/admin/clubs" className="btn btn--primary">
+          <Icon name="settings" size={16} />
+          Gérer les clubs
+        </Link>
+        <Link to="/admin/responsables" className="btn btn--secondary">
+          <Icon name="shield" size={16} />
+          Désigner un responsable
+        </Link>
+        <Link to="/admin/reservations" className="btn btn--secondary">
+          <Icon name="briefcase" size={16} />
+          Réservations en attente ({data?.operations?.stats?.demandes_reservation_en_attente ?? 0})
+        </Link>
+      </DashboardWelcome>
 
       {error ? (
         <Alert
@@ -125,6 +129,7 @@ export default function AdminDashboard() {
 
       {data ? (
         <>
+          <OperationsDashboard data={data.operations} role="administrateur" />
           <div className="grid grid--stats">
             <StatCard
               icon="clubs"
@@ -156,7 +161,7 @@ export default function AdminDashboard() {
           </div>
 
           <div className="grid grid--dashboard">
-            <Card>
+            <Card className="dashboard-section tone-blue">
               <div className="card__header">
                 <div>
                   <h2 className="card__title">Clubs récents</h2>
@@ -166,6 +171,7 @@ export default function AdminDashboard() {
               </div>
               <div className="card__body card__body--flush">
                 <DataTable
+                  label="Clubs récents"
                   columns={clubColumns}
                   rows={data.clubs_recents}
                   rowKey="id_club"
@@ -180,28 +186,18 @@ export default function AdminDashboard() {
               </div>
             </Card>
 
-            <div className="stack">
-              <Card>
-                <div className="card__header">
-                  <div>
-                    <h2 className="card__title">Répartition des comptes</h2>
-                    <p className="card__subtitle">Données réelles issues de MySQL</p>
-                  </div>
-                </div>
-                <div className="card__body">
+            <div className="stack dashboard__secondary">
+              <DashboardChart
+                title="Répartition des comptes"
+                subtitle="Les utilisateurs de la plateforme par rôle"
+                totalLabel="comptes"
+                items={[
+                  { label: 'Étudiants', value: data.stats.etudiants, tone: 'blue' },
+                  { label: 'Organisateurs', value: data.stats.organisateurs, tone: 'coral' },
+                  { label: 'Administrateurs', value: data.stats.administrateurs, tone: 'cyan' },
+                ]}
+              >
                   <div className="info-list">
-                    <div className="info-row">
-                      <span className="info-row__label">Étudiants</span>
-                      <span className="info-row__value">{data.stats.etudiants}</span>
-                    </div>
-                    <div className="info-row">
-                      <span className="info-row__label">Organisateurs</span>
-                      <span className="info-row__value">{data.stats.organisateurs}</span>
-                    </div>
-                    <div className="info-row">
-                      <span className="info-row__label">Administrateurs</span>
-                      <span className="info-row__value">{data.stats.administrateurs}</span>
-                    </div>
                     <div className="info-row">
                       <span className="info-row__label">Responsables actifs</span>
                       <span className="info-row__value">{data.stats.responsables_actifs}</span>
@@ -211,10 +207,9 @@ export default function AdminDashboard() {
                       <span className="info-row__value">{data.stats.adhesions_acceptees}</span>
                     </div>
                   </div>
-                </div>
-              </Card>
+              </DashboardChart>
 
-              <Card>
+              <Card className="dashboard-section tone-coral">
                 <div className="card__header">
                   <div>
                     <h2 className="card__title">Demandes en attente</h2>

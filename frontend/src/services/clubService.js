@@ -17,11 +17,11 @@ function toFormData(payload) {
 export async function listClubs(params = {}) {
   const { data } = await api.get('/api/clubs', { params })
 
-  return data.data
+  return { clubs: data.data, meta: data.meta, stats: data.stats || {} }
 }
 
-export async function getClub(id) {
-  const { data } = await api.get(`/api/clubs/${id}`)
+export async function getClub(id, params = {}) {
+  const { data } = await api.get(`/api/clubs/${id}`, { params })
 
   return data.data
 }
@@ -44,8 +44,8 @@ export async function archiveClub(id) {
   return data.data.club
 }
 
-export async function getDesignation(clubId) {
-  const { data } = await api.get(`/api/clubs/${clubId}/designation`)
+export async function getDesignation(clubId, params = {}) {
+  const { data } = await api.get(`/api/clubs/${clubId}/designation`, { params })
 
   return data.data
 }

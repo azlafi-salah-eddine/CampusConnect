@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\API;
 
 use App\Http\Controllers\Controller;
+use App\Http\Requests\ListRequest;
 use App\Http\Requests\StoreDesignationRequest;
 use App\Http\Resources\ClubResource;
 use App\Http\Resources\DesignationResource;
@@ -16,13 +17,12 @@ use Illuminate\Support\Facades\Gate;
 
 class DesignationResponsableController extends Controller
 {
-    public function show(Club $club): JsonResponse
+    public function show(ListRequest $request, Club $club): JsonResponse
     {
         Gate::authorize('viewAny', DesignationResponsable::class);
 
         $club->load([
             'responsableActif.etudiant.utilisateur',
-            'membres.etudiant.utilisateur',
         ])->loadCount(['membres as membres_count', 'demandesEnAttente as demandes_en_attente_count']);
 
         $club->setAttribute('adhesion_statut', null);
@@ -31,21 +31,22 @@ class DesignationResponsableController extends Controller
 
         $activeId = $club->responsableActif?->id_etudiant;
 
-        $membres = $club->membres
-            ->sortBy(fn (Adhesion $adhesion) => $adhesion->etudiant?->utilisateur?->nom)
-            ->values()
-            ->map(function (Adhesion $adhesion) use ($activeId) {
-                $etudiant = $adhesion->etudiant;
-                $etudiant->setAttribute('est_responsable', (int) $activeId === (int) $etudiant->id_utilisateur);
+        $members = $club->membres()->with('etudiant.utilisateur')
+            ->orderBy('id_adhesion')->paginate($request->pageSize(), ['*'], 'members_page');
 
-                return new EtudiantSummaryResource($etudiant);
-            });
+        $membres = $members->getCollection()->map(function (Adhesion $adhesion) use ($activeId) {
+            $etudiant = $adhesion->etudiant;
+            $etudiant->setAttribute('est_responsable', (int) $activeId === (int) $etudiant->id_utilisateur);
+
+            return new EtudiantSummaryResource($etudiant);
+        });
 
         $historique = DesignationResponsable::query()
             ->where('id_club', $club->id_club)
             ->with(['etudiant.utilisateur', 'club', 'administrateur.utilisateur'])
             ->orderByDesc('date_designation')
-            ->get();
+            ->orderByDesc('id_designation')
+            ->paginate($request->pageSize(), ['*'], 'history_page');
 
         return response()->json([
             'data' => [
@@ -54,7 +55,9 @@ class DesignationResponsableController extends Controller
                     ? new DesignationResource($club->responsableActif)
                     : null,
                 'membres' => $membres,
-                'historique' => DesignationResource::collection($historique)->resolve(),
+                'membres_meta' => array_diff_key($members->toArray(), array_flip(['data', 'links'])),
+                'historique' => DesignationResource::collection($historique->getCollection())->resolve(),
+                'historique_meta' => array_diff_key($historique->toArray(), array_flip(['data', 'links'])),
             ],
         ]);
     }

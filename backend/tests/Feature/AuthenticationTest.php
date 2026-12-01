@@ -6,6 +6,7 @@ use App\Models\Administrateur;
 use App\Models\User;
 use Illuminate\Foundation\Testing\DatabaseTransactions;
 use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Facades\Mail;
 use Laravel\Sanctum\Sanctum;
 use Tests\Concerns\CreatesEduLinkUsers;
 use Tests\TestCase;
@@ -24,10 +25,11 @@ class AuthenticationTest extends TestCase
 
     public function test_un_etudiant_peut_s_inscrire_et_le_role_est_force(): void
     {
+        Mail::fake();
         $response = $this->stateful()->postJson('/api/auth/register', [
             'nom' => 'Alaoui',
             'prenom' => 'Yassine',
-            'email' => 'yassine.alaoui@edulink.ma',
+            'email' => 'yassine.alaoui@usms.ac.ma',
             'CNE' => 'CNE-REG-0001',
             'telephone' => '0612345678',
             'filiere' => 'Génie informatique',
@@ -39,34 +41,31 @@ class AuthenticationTest extends TestCase
         ]);
 
         $response->assertCreated()
-            ->assertJsonPath('data.user.role', 'etudiant')
-            ->assertJsonPath('data.user.email', 'yassine.alaoui@edulink.ma')
-            ->assertJsonPath('data.user.profil.CNE', 'CNE-REG-0001');
+            ->assertJsonPath('data.verification_required', true)
+            ->assertJsonPath('data.email', 'yassine.alaoui@usms.ac.ma');
 
-        $this->assertArrayNotHasKey('mot_de_passe', $response->json('data.user'));
+        $this->assertArrayNotHasKey('user', $response->json('data'));
+        $this->assertGuest('web');
 
         $this->assertDatabaseHas('UTILISATEUR', [
-            'email' => 'yassine.alaoui@edulink.ma',
+            'email' => 'yassine.alaoui@usms.ac.ma',
             'role' => 'etudiant',
         ]);
         $this->assertDatabaseHas('ETUDIANT', ['CNE' => 'CNE-REG-0001']);
-        $this->assertSame(0, Administrateur::query()
-            ->where('id_utilisateur', $response->json('data.user.id_utilisateur'))
-            ->count());
-
-        $user = User::query()->where('email', 'yassine.alaoui@edulink.ma')->firstOrFail();
+        $user = User::query()->where('email', 'yassine.alaoui@usms.ac.ma')->firstOrFail();
+        $this->assertSame(0, Administrateur::where('id_utilisateur', $user->id_utilisateur)->count());
         $this->assertTrue(Hash::check('Password@123', $user->mot_de_passe));
         $this->assertNotSame('Password@123', $user->mot_de_passe);
     }
 
     public function test_l_inscription_refuse_un_email_et_un_cne_deja_utilises(): void
     {
-        $etudiant = $this->createEtudiant(['email' => 'doublon@edulink.ma']);
+        $etudiant = $this->createEtudiant(['email' => 'doublon@usms.ac.ma']);
 
         $this->stateful()->postJson('/api/auth/register', [
             'nom' => 'Test',
             'prenom' => 'Doublon',
-            'email' => 'doublon@edulink.ma',
+            'email' => 'doublon@usms.ac.ma',
             'CNE' => 'CNE-DOUBLON-1',
             'filiere' => 'Génie informatique',
             'niveau' => '1ère année',
@@ -78,7 +77,7 @@ class AuthenticationTest extends TestCase
         $this->stateful()->postJson('/api/auth/register', [
             'nom' => 'Test',
             'prenom' => 'Doublon',
-            'email' => 'autre.email@edulink.ma',
+            'email' => 'autre.email@usms.ac.ma',
             'CNE' => $etudiant->etudiant->CNE,
             'filiere' => 'Génie informatique',
             'niveau' => '1ère année',

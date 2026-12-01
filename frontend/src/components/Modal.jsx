@@ -1,4 +1,5 @@
 import { useEffect, useId, useRef } from 'react'
+import { createPortal } from 'react-dom'
 import Icon from './Icons'
 
 export default function Modal({
@@ -41,38 +42,41 @@ export default function Modal({
 
   if (!open) return null
 
-  return (
-    <div
-      className="modal-overlay"
-      onMouseDown={(event) => {
-        if (closeOnOverlay && event.target === event.currentTarget) onClose?.()
-      }}
-    >
+  return createPortal(
+    (
       <div
-        ref={dialogRef}
-        className={`modal ${size === 'lg' ? 'modal--lg' : ''}`.trim()}
-        role="dialog"
-        aria-modal="true"
-        aria-labelledby={title ? titleId : undefined}
+        className="modal-overlay"
+        onMouseDown={(event) => {
+          if (closeOnOverlay && event.target === event.currentTarget) onClose?.()
+        }}
       >
-        <div className="modal__header">
-          <div>
-            {title ? (
-              <h2 className="modal__title" id={titleId}>
-                {title}
-              </h2>
-            ) : null}
-            {subtitle ? <p className="modal__subtitle">{subtitle}</p> : null}
+        <div
+          ref={dialogRef}
+          className={`modal ${size === 'lg' ? 'modal--lg' : ''}`.trim()}
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby={title ? titleId : undefined}
+        >
+          <div className="modal__header">
+            <div>
+              {title ? (
+                <h2 className="modal__title" id={titleId}>
+                  {title}
+                </h2>
+              ) : null}
+              {subtitle ? <p className="modal__subtitle">{subtitle}</p> : null}
+            </div>
+            <button type="button" className="modal__close" onClick={onClose} aria-label="Fermer">
+              <Icon name="close" size={17} />
+            </button>
           </div>
-          <button type="button" className="modal__close" onClick={onClose} aria-label="Fermer">
-            <Icon name="close" size={17} />
-          </button>
+
+          <div className="modal__body">{children}</div>
+
+          {footer ? <div className="modal__footer">{footer}</div> : null}
         </div>
-
-        <div className="modal__body">{children}</div>
-
-        {footer ? <div className="modal__footer">{footer}</div> : null}
       </div>
-    </div>
+    ),
+    document.body,
   )
 }

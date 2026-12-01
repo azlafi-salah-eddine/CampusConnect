@@ -2,8 +2,8 @@ import Icon from './Icons'
 
 export default function StatCard({ icon, label, value, hint, tone = 'blue' }) {
   return (
-    <article className="stat-card">
-      <span className={`stat-card__icon stat-card__icon--${tone}`} aria-hidden="true">
+    <article className={`stat-card tone-${tone}`}>
+      <span className="stat-card__icon" aria-hidden="true">
         <Icon name={icon} size={20} />
       </span>
       <div className="stat-card__body">

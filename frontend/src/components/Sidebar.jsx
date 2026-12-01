@@ -4,11 +4,13 @@ import { NAV_ITEMS, ROLE_LABELS, dashboardPath } from '../utils/constants'
 import Avatar from './Avatar'
 import Icon from './Icons'
 import Logo from './Logo'
+import useNotifications from '../hooks/useNotifications'
 
 export default function Sidebar({ open, onClose }) {
   const { user, logout } = useAuth()
   const navigate = useNavigate()
   const items = NAV_ITEMS[user?.role] || []
+  const notifications = useNotifications()
 
   const handleLogout = async () => {
     try {
@@ -30,7 +32,7 @@ export default function Sidebar({ open, onClose }) {
         </div>
 
         <nav className="sidebar__nav">
-          <p className="sidebar__section">Navigation</p>
+          <p className="sidebar__section">Espace {ROLE_LABELS[user?.role]?.toLowerCase()}</p>
 
           {items.map((item) => (
             <NavLink
@@ -44,33 +46,26 @@ export default function Sidebar({ open, onClose }) {
             >
               <Icon name={item.icon} size={18} />
               <span>{item.label}</span>
+              {item.to === '/notifications' && notifications.unread > 0 ? <span className="sidebar-link__count">{notifications.unread > 99 ? '99+' : notifications.unread}</span> : null}
+              {item.to === '/messages' && notifications.messagesUnread > 0 ? <span className="sidebar-link__count">{notifications.messagesUnread > 99 ? '99+' : notifications.messagesUnread}</span> : null}
             </NavLink>
           ))}
         </nav>
 
         <div className="sidebar__footer">
-          <div className="row" style={{ gap: 10, flexWrap: 'nowrap' }}>
-            <Avatar user={user} size="sm" />
-            <div style={{ minWidth: 0, flex: 1 }}>
-              <p
-                style={{
-                  fontSize: 13,
-                  fontWeight: 600,
-                  color: 'var(--navy)',
-                  whiteSpace: 'nowrap',
-                  overflow: 'hidden',
-                  textOverflow: 'ellipsis',
-                }}
-              >
+          <div className="sidebar__account">
+            <Avatar user={user} size="sm" className="sidebar__avatar" />
+            <div className="sidebar__account-info">
+              <p className="sidebar__account-name" title={user?.nom_complet}>
                 {user?.nom_complet}
               </p>
-              <p style={{ fontSize: 11.5, color: 'var(--text-soft)' }}>
+              <p className="sidebar__account-role">
                 {ROLE_LABELS[user?.role]}
               </p>
             </div>
             <button
               type="button"
-              className="navbar__icon-button"
+              className="sidebar__logout"
               onClick={handleLogout}
               title="Se déconnecter"
               aria-label="Se déconnecter"
@@ -79,10 +74,6 @@ export default function Sidebar({ open, onClose }) {
             </button>
           </div>
 
-          <p className="sidebar__footnote" style={{ marginTop: 14 }}>
-            <span className="sidebar__dot" aria-hidden="true" />
-            EduLink · Sprint 1
-          </p>
         </div>
       </aside>
     </>

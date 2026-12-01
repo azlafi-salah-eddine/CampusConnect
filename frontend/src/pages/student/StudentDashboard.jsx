@@ -5,16 +5,19 @@ import Badge from '../../components/Badge'
 import Button from '../../components/Button'
 import Card from '../../components/Card'
 import ClubLogo from '../../components/ClubLogo'
+import DashboardWelcome from '../../components/DashboardWelcome'
+import DashboardChart from '../../components/DashboardChart'
 import EmptyState from '../../components/EmptyState'
 import Icon from '../../components/Icons'
 import LoadingSpinner from '../../components/LoadingSpinner'
 import StatCard from '../../components/StatCard'
+import OperationsDashboard from '../../components/OperationsDashboard'
 import useAuth from '../../hooks/useAuth'
 import useToast from '../../hooks/useToast'
 import { requestJoin } from '../../services/adhesionService'
 import { getStudentDashboard } from '../../services/dashboardService'
 import { statusMeta } from '../../utils/constants'
-import { formatDateTime, formatLongDate } from '../../utils/format'
+import { formatDateTime } from '../../utils/format'
 
 export default function StudentDashboard() {
   const { user } = useAuth()
@@ -61,33 +64,21 @@ export default function StudentDashboard() {
   const profil = user?.profil
 
   return (
-    <div className="stack">
-      <section className="dashboard-welcome">
-        <div className="dashboard-welcome__text">
-          <div className="dashboard-welcome__avatar" aria-hidden="true">
-            {(user?.prenom?.[0] || '') + (user?.nom?.[0] || '')}
-          </div>
-          <div>
-            <h1 className="dashboard-welcome__title">Bonjour, {user?.prenom} </h1>
-            <p className="dashboard-welcome__subtitle">
-              {formatLongDate()}
-              {profil?.filiere ? ` · ${profil.filiere}` : ''}
-              {profil?.niveau ? ` · ${profil.niveau}` : ''}
-            </p>
-          </div>
-        </div>
-
-        <div className="dashboard-welcome__actions">
-          <Link to="/clubs" className="btn btn--secondary">
-            <Icon name="clubs" size={16} />
-            Découvrir les clubs
-          </Link>
-          <Link to="/profile" className="btn btn--primary">
-            <Icon name="profile" size={16} />
-            Mon profil
-          </Link>
-        </div>
-      </section>
+    <div className="stack dashboard">
+      <DashboardWelcome
+        user={user}
+        context={[profil?.filiere, profil?.niveau].filter(Boolean).join(' · ')}
+        message="Découvrez les clubs du campus et retrouvez l’avancement de vos demandes d’adhésion."
+      >
+        <Link to="/clubs" className="btn btn--accent">
+          <Icon name="clubs" size={16} />
+          Découvrir les clubs
+        </Link>
+        <Link to="/profile" className="btn btn--primary">
+          <Icon name="profile" size={16} />
+          Mon profil
+        </Link>
+      </DashboardWelcome>
 
       {error ? (
         <Alert
@@ -107,6 +98,7 @@ export default function StudentDashboard() {
 
       {data ? (
         <>
+          <OperationsDashboard data={data.operations} role="etudiant" />
           <div className="grid grid--stats">
             <StatCard
               icon="clubs"
@@ -138,7 +130,7 @@ export default function StudentDashboard() {
           </div>
 
           <div className="grid grid--dashboard">
-            <Card>
+            <Card className="dashboard-section tone-cyan">
               <div className="card__header">
                 <div>
                   <h2 className="card__title">Clubs disponibles</h2>
@@ -200,8 +192,17 @@ export default function StudentDashboard() {
               </div>
             </Card>
 
-            <div className="stack">
-              <Card>
+            <div className="stack dashboard__secondary">
+              <DashboardChart
+                title="Suivi de mes adhésions"
+                subtitle="Clubs rejoints et demandes en attente"
+                totalLabel="suivies"
+                items={[
+                  { label: 'Clubs rejoints', value: data.stats.clubs_rejoints, tone: 'cyan' },
+                  { label: 'En attente', value: data.stats.demandes_en_attente, tone: 'coral' },
+                ]}
+              />
+              <Card className="dashboard-section tone-coral">
                 <div className="card__header">
                   <div>
                     <h2 className="card__title">Activités récentes</h2>
@@ -247,7 +248,7 @@ export default function StudentDashboard() {
                 </div>
               </Card>
 
-              <Card>
+              <Card className="dashboard-section tone-blue">
                 <div className="card__header">
                   <div>
                     <h2 className="card__title">Accès rapides</h2>
@@ -257,7 +258,7 @@ export default function StudentDashboard() {
                 <div className="card__body">
                   <div className="quick-grid">
                     <Link to="/profile" className="quick-card">
-                      <span className="quick-card__icon" aria-hidden="true">
+                      <span className="quick-card__icon tone-blue" aria-hidden="true">
                         <Icon name="profile" size={17} />
                       </span>
                       <div>
@@ -266,7 +267,7 @@ export default function StudentDashboard() {
                       </div>
                     </Link>
                     <Link to="/adhesions" className="quick-card">
-                      <span className="quick-card__icon" aria-hidden="true">
+                      <span className="quick-card__icon tone-coral" aria-hidden="true">
                         <Icon name="adhesions" size={17} />
                       </span>
                       <div>

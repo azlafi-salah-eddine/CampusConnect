@@ -61,6 +61,8 @@ export default function RegisterPage() {
       next.email = "L'adresse email est obligatoire."
     } else if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(form.email.trim())) {
       next.email = "L'adresse email n'est pas valide."
+    } else if (!/^[^@]+@usms\.ac\.ma$/i.test(form.email.trim())) {
+      next.email = 'Veuillez utiliser votre adresse e-mail universitaire se terminant par @usms.ac.ma.'
     }
 
     if (!form.CNE.trim()) next.CNE = 'Le CNE est obligatoire.'
@@ -94,7 +96,7 @@ export default function RegisterPage() {
     setSubmitting(true)
 
     try {
-      const currentUser = await register({
+      const registration = await register({
         ...form,
         nom: form.nom.trim(),
         prenom: form.prenom.trim(),
@@ -106,8 +108,8 @@ export default function RegisterPage() {
         departement: form.departement.trim(),
       })
 
-      toast.success('Bienvenue sur EduLink', `Votre compte étudiant est prêt, ${currentUser.prenom}.`)
-      navigate(dashboardPath(currentUser.role), { replace: true })
+      toast.info('Vérification universitaire', registration.message)
+      navigate('/verify-email', { replace: true, state: registration })
     } catch (error) {
       setErrors(error.errors || {})
       setGlobalError(error.message)
@@ -161,7 +163,8 @@ export default function RegisterPage() {
             type="email"
             icon="mail"
             autoComplete="email"
-            placeholder="prenom.nom@universite.ma"
+            placeholder="prenom.nom@usms.ac.ma"
+            hint="Adresse universitaire @usms.ac.ma uniquement"
             value={form.email}
             onChange={handleChange}
             error={errors.email}

@@ -13,11 +13,14 @@ use App\Models\DesignationResponsable;
 use App\Models\Etudiant;
 use App\Models\Organisateur;
 use App\Models\User;
+use App\Services\OperationsDashboardService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 
 class DashboardController extends Controller
 {
+    public function __construct(private OperationsDashboardService $operations) {}
+
     public function student(Request $request): JsonResponse
     {
         $user = $request->user();
@@ -26,13 +29,14 @@ class DashboardController extends Controller
             return response()->json(['message' => 'Ce tableau de bord est réservé aux étudiants.'], 403);
         }
 
-        $adhesions = Adhesion::query()
-            ->where('id_etudiant', $user->id_utilisateur)
+        $myAdhesions = Adhesion::query()->where('id_etudiant', $user->id_utilisateur);
+        $counts = (clone $myAdhesions)->selectRaw('statut, COUNT(*) AS total')->groupBy('statut')->pluck('total', 'statut');
+        $adhesions = (clone $myAdhesions)
             ->with('club')
             ->orderByDesc('date_demande')
+            ->orderByDesc('id_adhesion')
+            ->limit(6)
             ->get();
-
-        $actives = $adhesions->whereIn('statut', ['en_attente', 'acceptee'])->keyBy('id_club');
 
         $clubs = Club::query()
             ->where('statut', 'actif')
@@ -41,6 +45,9 @@ class DashboardController extends Controller
             ->orderBy('nom')
             ->limit(6)
             ->get();
+
+        $actives = (clone $myAdhesions)->whereIn('statut', ['en_attente', 'acceptee'])
+            ->whereIn('id_club', $clubs->modelKeys())->get()->keyBy('id_club');
 
         $clubs->each(function (Club $club) use ($actives) {
             $adhesion = $actives->get($club->id_club);
@@ -63,7 +70,7 @@ class DashboardController extends Controller
             'titre' => match ($adhesion->statut) {
                 'acceptee' => 'Adhésion acceptée',
                 'refusee' => "Demande d'adhésion refusée",
-                'quittee' => 'Vous avez quitté le club',
+                'quitte' => 'Vous avez quitté le club',
                 default => "Demande d'adhésion envoyée",
             },
             'club' => $adhesion->club?->nom,
@@ -74,13 +81,14 @@ class DashboardController extends Controller
         return response()->json([
             'data' => [
                 'stats' => [
-                    'clubs_rejoints' => $adhesions->where('statut', 'acceptee')->count(),
-                    'demandes_en_attente' => $adhesions->where('statut', 'en_attente')->count(),
+                    'clubs_rejoints' => (int) ($counts['acceptee'] ?? 0),
+                    'demandes_en_attente' => (int) ($counts['en_attente'] ?? 0),
                     'clubs_disponibles' => Club::query()->where('statut', 'actif')->count(),
                     'responsabilites' => $responsabilites,
                 ],
                 'clubs_disponibles' => ClubResource::collection($clubs)->resolve(),
                 'activites_recentes' => $activites,
+                'operations' => $this->operations->forUser($user),
             ],
         ]);
     }
@@ -96,6 +104,7 @@ class DashboardController extends Controller
         return response()->json([
             'data' => [
                 'user' => new UserResource($user->load('organisateur')),
+                'operations' => $this->operations->forUser($user),
                 'stats' => [
                     'clubs_actifs' => Club::query()->where('statut', 'actif')->count(),
                     'etudiants' => Etudiant::query()->count(),
@@ -149,6 +158,7 @@ class DashboardController extends Controller
                 ],
                 'clubs_recents' => ClubResource::collection($clubsRecents)->resolve(),
                 'demandes_recentes' => AdhesionResource::collection($demandesRecentes)->resolve(),
+                'operations' => $this->operations->forUser($user),
             ],
         ]);
     }

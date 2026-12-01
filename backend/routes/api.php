@@ -1,11 +1,16 @@
 <?php
 
 use App\Http\Controllers\API\AdhesionController;
+use App\Http\Controllers\API\AdminUserController;
 use App\Http\Controllers\API\AuthController;
 use App\Http\Controllers\API\ClubController;
 use App\Http\Controllers\API\DashboardController;
 use App\Http\Controllers\API\DesignationResponsableController;
+use App\Http\Controllers\API\EmailVerificationController;
+use App\Http\Controllers\API\OrganizerActivationController;
+use App\Http\Controllers\API\PasswordResetController;
 use App\Http\Controllers\API\ProfileController;
+use App\Http\Controllers\API\PublicCampusController;
 use Illuminate\Support\Facades\Route;
 
 /*
@@ -18,17 +23,46 @@ use Illuminate\Support\Facades\Route;
 |
 */
 
+Route::prefix('public')->name('public.')->middleware('throttle:120,1')
+    ->controller(PublicCampusController::class)->group(function () {
+        Route::get('/statistics', 'statistics')->name('statistics');
+        Route::get('/clubs', 'clubs')->name('clubs.index');
+        Route::get('/clubs/{club}', 'club')->whereNumber('club')->name('clubs.show');
+        Route::get('/events', 'events')->name('events.index');
+        Route::get('/events/{event}', 'event')->whereNumber('event')->name('events.show');
+    });
+
 Route::prefix('auth')->group(function () {
-    Route::post('/register', [AuthController::class, 'register']);
-    Route::post('/login', [AuthController::class, 'login']);
+    Route::post('/register', [AuthController::class, 'register'])->middleware('throttle:registration');
+    Route::post('/login', [AuthController::class, 'login'])->middleware('throttle:login');
+    Route::post('/verify-email', [EmailVerificationController::class, 'verify'])
+        ->name('auth.verify-email')->middleware('throttle:otp-verify');
+    Route::post('/resend-otp', [EmailVerificationController::class, 'resend'])
+        ->middleware('throttle:otp-resend');
+
+    // Récupération de mot de passe étudiant (mécanisme OTP distinct).
+    Route::post('/forgot-password', [PasswordResetController::class, 'forgot'])
+        ->middleware('throttle:password-reset');
+    Route::post('/verify-reset-otp', [PasswordResetController::class, 'verify'])
+        ->middleware('throttle:password-reset-verify');
+    Route::post('/reset-password', [PasswordResetController::class, 'reset'])
+        ->middleware('throttle:password-reset-submit');
+
+    // Activation d'un compte organisateur via le lien reçu par e-mail.
+    Route::post('/organizer-activation/check', [OrganizerActivationController::class, 'check'])
+        ->middleware('throttle:organizer-activation');
+    Route::post('/activate-organizer', [OrganizerActivationController::class, 'activate'])
+        ->middleware('throttle:organizer-activation');
 
     Route::middleware('auth:sanctum')->group(function () {
         Route::post('/logout', [AuthController::class, 'logout']);
-        Route::get('/me', [AuthController::class, 'me']);
+        Route::get('/me', [AuthController::class, 'me'])
+            ->middleware(['student.verified', 'organizer.activated']);
     });
 });
 
-Route::middleware('auth:sanctum')->group(function () {
+Route::middleware(['auth:sanctum', 'role', 'student.verified', 'organizer.activated'])->group(function () {
+    require __DIR__.'/sprint2.php';
     Route::get('/profile', [ProfileController::class, 'show']);
     // PUT pour le JSON, POST pour le téléversement multipart de la photo.
     Route::match(['put', 'post'], '/profile', [ProfileController::class, 'update']);
@@ -41,6 +75,15 @@ Route::middleware('auth:sanctum')->group(function () {
     Route::get('/clubs/{club}', [ClubController::class, 'show']);
 
     Route::middleware('role:administrateur')->group(function () {
+        // Gestion des utilisateurs — réservée aux administrateurs.
+        Route::get('/admin/users', [AdminUserController::class, 'index']);
+        Route::post('/admin/users/organisateurs', [AdminUserController::class, 'storeOrganizer']);
+        Route::get('/admin/users/{user}', [AdminUserController::class, 'show'])->whereNumber('user');
+        Route::match(['put', 'patch'], '/admin/users/{user}', [AdminUserController::class, 'update'])->whereNumber('user');
+        Route::post('/admin/users/{user}/activate', [AdminUserController::class, 'activate'])->whereNumber('user');
+        Route::post('/admin/users/{user}/deactivate', [AdminUserController::class, 'deactivate'])->whereNumber('user');
+        Route::post('/admin/users/{user}/activation-email', [AdminUserController::class, 'resendActivation'])->whereNumber('user');
+
         Route::post('/clubs', [ClubController::class, 'store']);
         // PUT pour le JSON, POST pour le formulaire multipart (logo).
         Route::match(['put', 'post'], '/clubs/{club}', [ClubController::class, 'update']);

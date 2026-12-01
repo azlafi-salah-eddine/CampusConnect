@@ -12,28 +12,51 @@ export const DASHBOARD_PATHS = {
 
 export const dashboardPath = (role) => DASHBOARD_PATHS[role] || '/login'
 
+const ACTIVITY_NAV = [
+  { label: 'Événements', to: '/evenements', icon: 'calendar' },
+  { label: 'Matériel', to: '/materiel', icon: 'briefcase' },
+  { label: 'Réservations', to: '/reservations', icon: 'adhesions' },
+  { label: 'Notifications', to: '/notifications', icon: 'bell' },
+]
+const MESSAGES_NAV = { label: 'Messagerie', to: '/messages', icon: 'mail' }
+
 export const NAV_ITEMS = {
   etudiant: [
     { label: 'Tableau de bord', to: '/dashboard/etudiant', icon: 'dashboard' },
     { label: 'Clubs', to: '/clubs', icon: 'clubs' },
     { label: 'Mes adhésions', to: '/adhesions', icon: 'adhesions' },
+    ...ACTIVITY_NAV,
+    { label: 'Mes inscriptions', to: '/inscriptions', icon: 'calendar' },
+    MESSAGES_NAV,
     { label: 'Mon profil', to: '/profile', icon: 'profile' },
   ],
   organisateur: [
     { label: 'Tableau de bord', to: '/dashboard/organisateur', icon: 'dashboard' },
     { label: 'Clubs', to: '/clubs', icon: 'clubs' },
+    ...ACTIVITY_NAV,
+    MESSAGES_NAV,
     { label: 'Mon profil', to: '/profile', icon: 'profile' },
   ],
   administrateur: [
     { label: 'Tableau de bord', to: '/dashboard/admin', icon: 'dashboard' },
+    { label: 'Utilisateurs', to: '/admin/utilisateurs', icon: 'user' },
     { label: 'Clubs', to: '/clubs', icon: 'clubs' },
     { label: 'Gestion des clubs', to: '/admin/clubs', icon: 'settings' },
     { label: 'Responsables', to: '/admin/responsables', icon: 'shield' },
+    { label: 'Demandes de réservation', to: '/admin/reservations', icon: 'briefcase' },
+    ...ACTIVITY_NAV,
     { label: 'Mon profil', to: '/profile', icon: 'profile' },
   ],
 }
 
 const PAGE_META = {
+  '/evenements': { title: 'Événements', subtitle: 'Activités et rencontres du campus' },
+  '/inscriptions': { title: 'Mes inscriptions', subtitle: 'Événements et présences' },
+  '/participations': { title: 'Historique de participation', subtitle: 'Vos activités sur le campus' },
+  '/materiel': { title: 'Matériel', subtitle: 'Ressources et disponibilité' },
+  '/reservations': { title: 'Réservations', subtitle: 'Suivi des demandes de matériel' },
+  '/notifications': { title: 'Notifications', subtitle: 'Les informations qui vous concernent' },
+  '/messages': { title: 'Messagerie', subtitle: 'Échanges entre étudiants et organisateurs' },
   '/dashboard/etudiant': {
     title: 'Tableau de bord',
     subtitle: 'Votre espace étudiant en un coup d’œil',
@@ -62,13 +85,24 @@ const PAGE_META = {
     title: 'Gestion des clubs',
     subtitle: 'Créez, modifiez et archivez les clubs',
   },
+  '/admin/utilisateurs': {
+    title: 'Gestion des utilisateurs',
+    subtitle: 'Comptes étudiants, organisateurs et administrateurs',
+  },
   '/admin/responsables': {
     title: 'Désignation des responsables',
     subtitle: 'Désignez un membre accepté comme responsable de club',
   },
+  '/admin/reservations': {
+    title: 'Demandes de réservation',
+    subtitle: 'Décisions sur les réservations de matériel',
+  },
 }
 
 export function getPageMeta(pathname) {
+  if (/^\/evenements\/[^/]+\/participants\/?$/.test(pathname)) return { title: 'Participants et présences', subtitle: 'Gestion des inscriptions à l’événement' }
+  if (/^\/evenements\/[^/]+\/?$/.test(pathname)) return { title: 'Détails de l’événement', subtitle: 'Informations et inscriptions' }
+  if (/^\/materiel\/[^/]+\/?$/.test(pathname)) return { title: 'Détails du matériel', subtitle: 'Disponibilité et réservation' }
   if (/^\/clubs\/[^/]+\/requests\/?$/.test(pathname)) {
     return {
       title: 'Demandes d’adhésion',
@@ -90,7 +124,7 @@ export const ADHESION_STATUTS = {
   en_attente: { label: 'En attente', tone: 'coral' },
   acceptee: { label: 'Acceptée', tone: 'cyan' },
   refusee: { label: 'Refusée', tone: 'navy' },
-  quittee: { label: 'Quittée', tone: 'muted' },
+  quitte: { label: 'Quittée', tone: 'muted' },
 }
 
 export const CLUB_STATUTS = {

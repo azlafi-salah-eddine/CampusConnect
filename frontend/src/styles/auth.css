@@ -1,4 +1,4 @@
-/* ---------- Authentification ---------- */
+﻿/* ---------- Authentification ---------- */
 
 .auth-shell {
   min-height: 100vh;
@@ -15,10 +15,14 @@
   justify-content: space-between;
   padding: 48px 56px;
   border-right: 1px solid var(--border);
-  background:
-    radial-gradient(circle at 16% 10%, rgba(0, 199, 217, 0.1), transparent 42%),
-    radial-gradient(circle at 84% 82%, rgba(244, 119, 91, 0.07), transparent 40%),
-    linear-gradient(160deg, #ffffff 0%, #f8fbff 58%, #f1fafc 100%);
+  background: var(--gradient-edulink);
+  color: var(--text-on-navy-muted);
+}
+
+.auth-brand__logo .logo {
+  padding: 10px 14px;
+  border-radius: var(--radius-md);
+  background: transparent;
 }
 
 .auth-brand__logo img {
@@ -36,14 +40,15 @@
   font-size: 34px;
   line-height: 1.16;
   letter-spacing: -0.03em;
+  color: var(--white);
 }
 
 .auth-brand__title span {
-  color: var(--blue);
+  color: var(--coral-light);
 }
 
 .auth-brand__text {
-  color: var(--text-muted);
+  color: var(--text-on-navy-muted);
   font-size: 15px;
   max-width: 420px;
 }
@@ -68,26 +73,26 @@
   border-radius: 11px;
   display: grid;
   place-items: center;
-  background: var(--white);
-  border: 1px solid var(--border);
-  color: var(--blue);
+  background: var(--tone-surface);
+  border: 1px solid var(--tone-edge);
+  color: var(--tone-ink);
   box-shadow: var(--shadow-xs);
 }
 
 .auth-feature__title {
   font-size: 13.5px;
   font-weight: 600;
-  color: var(--navy);
+  color: var(--white);
 }
 
 .auth-feature__text {
   font-size: 12.5px;
-  color: var(--text-muted);
+  color: var(--text-on-navy-muted);
 }
 
 .auth-brand__footer {
   font-size: 12px;
-  color: var(--text-soft);
+  color: var(--text-on-navy-muted);
   display: flex;
   align-items: center;
   gap: 8px;
@@ -98,13 +103,18 @@
   align-items: center;
   justify-content: center;
   padding: 44px 28px;
-  background: var(--white);
+  background: var(--bg);
 }
 
 .auth-card {
   width: 100%;
   max-width: 430px;
   animation: fade-up 320ms ease both;
+  padding: 28px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  background: var(--surface);
+  box-shadow: var(--shadow-sm);
 }
 
 .auth-card--wide {
@@ -116,11 +126,14 @@
 }
 
 .auth-card__eyebrow {
+  display: flex;
+  align-items: center;
+  gap: 8px;
   font-size: 12px;
   font-weight: 650;
   letter-spacing: 0.08em;
   text-transform: uppercase;
-  color: var(--cyan);
+  color: var(--cyan-dark);
   margin-bottom: 8px;
 }
 

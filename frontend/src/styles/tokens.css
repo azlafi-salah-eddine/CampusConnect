@@ -1,44 +1,103 @@
-:root {
+﻿:root {
   /* Palette officielle EduLink */
-  --navy: #0b1b4b;
-  --blue: #0875e8;
-  --cyan: #00c7d9;
-  --coral: #f4775b;
+  --navy: #0a1c3a;
+  --blue: #0878f9;
+  --cyan: #00dce8;
+  --coral: #ff7657;
   --white: #ffffff;
+  --cloud: #f4f8fd;
 
   /* Surfaces et texte */
-  --bg: #f6f9fd;
-  --surface: #ffffff;
-  --surface-muted: #f9fbfe;
-  --border: #e6ecf5;
-  --border-strong: #d5dfee;
-  --text: #0b1b4b;
-  --text-muted: #64718c;
-  --text-soft: #8b97ad;
+  --bg: var(--cloud);
+  --surface: var(--white);
+  --surface-muted: var(--cloud);
+  --border: #e5ebf3;
+  --border-strong: #cfd9e7;
+  --text: var(--navy);
+  --text-muted: #5e7089;
+  --text-soft: #6b7b92;
 
-  /* Déclinaisons autorisées de la palette */
-  --blue-soft: #ecf4fe;
-  --blue-dark: #0562c4;
-  --cyan-soft: #e6fafc;
-  --coral-soft: #fff1ed;
-  --navy-soft: #eef1f8;
+  /* Dأ©clinaisons autorisأ©es de la palette */
+  --blue-soft: color-mix(in srgb, var(--blue) 9%, var(--white));
+  --blue-dark: #1165c7;
+  --cyan-soft: color-mix(in srgb, var(--cyan) 10%, var(--white));
+  --cyan-dark: #00727b;
+  --coral-soft: color-mix(in srgb, var(--coral) 12%, var(--white));
+  --coral-dark: #a53d27;
+  --coral-light: #ff9d70;
+  --navy-soft: color-mix(in srgb, var(--navy) 5%, var(--white));
+  --navy-raised: #1a416c;
+  --text-on-navy-muted: #c9daee;
+
+  --blue-edge: color-mix(in srgb, var(--blue) 24%, var(--white));
+  --cyan-edge: color-mix(in srgb, var(--cyan) 38%, var(--white));
+  --coral-edge: color-mix(in srgb, var(--coral) 35%, var(--white));
+
+  /* Dأ©gradأ© principal EduLink (usage moderأ©) */
+  --gradient-edulink: linear-gradient(125deg, var(--navy), var(--blue) 60%, var(--cyan));
+  --gradient-coral: linear-gradient(110deg, var(--coral), var(--coral-light));
+  --gradient-edulink-soft: linear-gradient(125deg, var(--blue-soft), var(--cloud) 58%, var(--cyan-soft));
+  --brand-line: linear-gradient(90deg, var(--blue) 0%, var(--cyan) 70%, var(--coral) 100%);
 
   /* Formes */
   --radius-xs: 8px;
   --radius-sm: 10px;
-  --radius-md: 14px;
-  --radius-lg: 18px;
+  --radius-md: 16px;
+  --radius-lg: 20px;
   --radius-pill: 999px;
 
-  /* Ombres très légères */
-  --shadow-xs: 0 1px 2px rgba(11, 27, 75, 0.04);
-  --shadow-sm: 0 2px 10px rgba(11, 27, 75, 0.05);
-  --shadow-md: 0 16px 40px rgba(11, 27, 75, 0.1);
+  /* Ombres trأ¨s lأ©gأ¨res */
+  --shadow-xs: 0 3px 14px color-mix(in srgb, var(--navy) 4%, transparent);
+  --shadow-sm: 0 6px 22px color-mix(in srgb, var(--navy) 7%, transparent);
+  --shadow-md: 0 18px 48px color-mix(in srgb, var(--navy) 15%, transparent);
+  --focus-blue: 0 0 0 3px color-mix(in srgb, var(--blue) 16%, transparent);
+  --focus-coral: 0 0 0 3px color-mix(in srgb, var(--coral) 18%, transparent);
+  --overlay: color-mix(in srgb, var(--navy) 42%, transparent);
 
   /* Typographie et rythme */
   --font-sans: 'Inter', 'Segoe UI', 'Helvetica Neue', Arial, sans-serif;
   --sidebar-width: 260px;
-  --navbar-height: 68px;
+  --sidebar-bg: var(--navy);
+  --sidebar-text: var(--white);
+  --sidebar-line: rgba(255, 255, 255, 0.28);
+  --sidebar-hover: rgba(255, 255, 255, 0.12);
+  --sidebar-active: rgba(255, 255, 255, 0.22);
+  --navbar-height: 78px;
   --content-max: 1280px;
   --transition: 160ms ease;
+}
+
+.tone-blue {
+  --tone-accent: var(--blue);
+  --tone-ink: var(--blue-dark);
+  --tone-surface: var(--blue-soft);
+  --tone-edge: var(--blue-edge);
+}
+
+.tone-cyan {
+  --tone-accent: var(--cyan);
+  --tone-ink: var(--cyan-dark);
+  --tone-surface: var(--cyan-soft);
+  --tone-edge: var(--cyan-edge);
+}
+
+.tone-coral {
+  --tone-accent: var(--coral);
+  --tone-ink: var(--coral-dark);
+  --tone-surface: var(--coral-soft);
+  --tone-edge: var(--coral-edge);
+}
+
+.tone-navy {
+  --tone-accent: var(--navy-raised);
+  --tone-ink: var(--navy);
+  --tone-surface: var(--navy-soft);
+  --tone-edge: var(--border-strong);
+}
+
+.tone-muted {
+  --tone-accent: var(--text-muted);
+  --tone-ink: var(--text-muted);
+  --tone-surface: var(--surface-muted);
+  --tone-edge: var(--border);
 }

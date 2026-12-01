@@ -1,4 +1,4 @@
-*,
+﻿*,
 *::before,
 *::after {
   box-sizing: border-box;
@@ -39,13 +39,13 @@ p {
 }
 
 a {
-  color: var(--blue);
+  color: var(--blue-dark);
   text-decoration: none;
   transition: color var(--transition);
 }
 
 a:hover {
-  color: var(--blue-dark);
+  color: var(--navy);
 }
 
 button,
@@ -73,7 +73,7 @@ ol {
 }
 
 ::selection {
-  background: var(--cyan-soft);
+  background: var(--cyan-edge);
   color: var(--navy);
 }
 
@@ -103,11 +103,11 @@ ol {
 }
 
 .text-coral {
-  color: var(--coral);
+  color: var(--coral-dark);
 }
 
 .text-blue {
-  color: var(--blue);
+  color: var(--blue-dark);
 }
 
 .text-center {

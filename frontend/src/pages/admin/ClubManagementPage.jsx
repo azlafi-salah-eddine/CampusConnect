@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
 import Alert from '../../components/Alert'
 import Badge from '../../components/Badge'
@@ -12,6 +12,8 @@ import Input from '../../components/Input'
 import LoadingSpinner from '../../components/LoadingSpinner'
 import Modal from '../../components/Modal'
 import PageHeader from '../../components/PageHeader'
+import Pagination from '../../components/Pagination'
+import useDebouncedValue from '../../hooks/useDebouncedValue'
 import useToast from '../../hooks/useToast'
 import { archiveClub, createClub, listClubs, updateClub } from '../../services/clubService'
 import { clubStatusMeta } from '../../utils/constants'
@@ -25,6 +27,9 @@ export default function ClubManagementPage() {
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
   const [search, setSearch] = useState('')
+  const [pagination, setPagination] = useState({ page: 1, per_page: 20 })
+  const [meta, setMeta] = useState({ current_page: 1, last_page: 1, total: 0 })
+  const [stats, setStats] = useState({ total: 0, actifs: 0, archives: 0 })
   const [modal, setModal] = useState(null)
   const [form, setForm] = useState(EMPTY_CLUB)
   const [formErrors, setFormErrors] = useState({})
@@ -35,19 +40,23 @@ export default function ClubManagementPage() {
   const [logoPreview, setLogoPreview] = useState(null)
   const [removeLogo, setRemoveLogo] = useState(false)
   const logoInputRef = useRef(null)
+  const debouncedSearch = useDebouncedValue(search, 300)
 
   const load = useCallback(async () => {
     setLoading(true)
     setError('')
 
     try {
-      setClubs(await listClubs({ statut: 'tous' }))
+      const result = await listClubs({ statut: 'tous', ...pagination, q: debouncedSearch || undefined })
+      setClubs(result.clubs)
+      setMeta(result.meta)
+      setStats(result.stats)
     } catch (err) {
       setError(err.message)
     } finally {
       setLoading(false)
     }
-  }, [])
+  }, [debouncedSearch, pagination])
 
   useEffect(() => {
     load()
@@ -202,37 +211,19 @@ export default function ClubManagementPage() {
     }
   }
 
-  const filteredClubs = useMemo(() => {
-    const term = search.trim().toLowerCase()
-
-    if (!term) return clubs
-
-    return clubs.filter(
-      (club) =>
-        club.nom.toLowerCase().includes(term) ||
-        (club.description || '').toLowerCase().includes(term)
-    )
-  }, [clubs, search])
-
-  const stats = useMemo(
-    () => ({
-      total: clubs.length,
-      actifs: clubs.filter((club) => club.statut === 'actif').length,
-      archives: clubs.filter((club) => club.statut === 'archive').length,
-    }),
-    [clubs]
-  )
+  const filteredClubs = clubs
 
   const columns = [
     {
       key: 'nom',
       label: 'Club',
+      width: '29%',
       render: (club) => (
         <div className="data-table__main">
           <ClubLogo club={club} size="sm" />
           <div>
             <p className="data-table__name">{club.nom}</p>
-            <p className="data-table__meta data-table__truncate">
+            <p className="data-table__meta data-table__description" title={club.description || undefined}>
               {club.description || 'Aucune description'}
             </p>
           </div>
@@ -242,6 +233,7 @@ export default function ClubManagementPage() {
     {
       key: 'statut',
       label: 'Statut',
+      width: '9%',
       render: (club) => {
         const meta = clubStatusMeta(club.statut)
 
@@ -254,23 +246,28 @@ export default function ClubManagementPage() {
     },
     {
       key: 'membres_count',
+      align: 'end',
+      width: '8%',
       label: 'Membres',
       render: (club) => club.membres_count,
     },
     {
       key: 'responsable',
       label: 'Responsable',
+      width: '14%',
       render: (club) =>
         club.responsable?.nom_complet || <span className="text-soft">Non désigné</span>,
     },
     {
       key: 'date_creation',
+      width: '13%',
       label: 'Créé le',
       render: (club) => formatDate(club.date_creation),
     },
     {
       key: 'actions',
-      label: '',
+      label: 'Actions',
+      width: '27%',
       render: (club) => (
         <div className="data-table__actions">
           <Link to={`/clubs/${club.id_club}`} className="btn btn--ghost btn--sm">
@@ -324,7 +321,7 @@ export default function ClubManagementPage() {
 
       <div className="management-summary">
         <div className="summary-tile">
-          <span className="summary-tile__icon" aria-hidden="true">
+          <span className="summary-tile__icon tone-blue" aria-hidden="true">
             <Icon name="building" size={17} />
           </span>
           <div>
@@ -333,7 +330,7 @@ export default function ClubManagementPage() {
           </div>
         </div>
         <div className="summary-tile">
-          <span className="summary-tile__icon" aria-hidden="true">
+          <span className="summary-tile__icon tone-cyan" aria-hidden="true">
             <Icon name="checkCircle" size={17} />
           </span>
           <div>
@@ -342,7 +339,7 @@ export default function ClubManagementPage() {
           </div>
         </div>
         <div className="summary-tile">
-          <span className="summary-tile__icon" aria-hidden="true">
+          <span className="summary-tile__icon tone-coral" aria-hidden="true">
             <Icon name="archive" size={17} />
           </span>
           <div>
@@ -362,13 +359,16 @@ export default function ClubManagementPage() {
                 className="input"
                 placeholder="Rechercher un club…"
                 value={search}
-                onChange={(event) => setSearch(event.target.value)}
+                onChange={(event) => {
+                  setSearch(event.target.value)
+                  setPagination((current) => ({ ...current, page: 1 }))
+                }}
                 aria-label="Rechercher un club"
               />
             </div>
           </div>
           <Badge tone="muted">
-            {filteredClubs.length} résultat{filteredClubs.length > 1 ? 's' : ''}
+            {meta.total} résultat{meta.total > 1 ? 's' : ''}
           </Badge>
         </div>
 
@@ -376,6 +376,8 @@ export default function ClubManagementPage() {
           <LoadingSpinner label="Chargement des clubs…" />
         ) : (
           <DataTable
+            label="Clubs"
+            className="club-management-table"
             columns={columns}
             rows={filteredClubs}
             rowKey="id_club"
@@ -391,6 +393,7 @@ export default function ClubManagementPage() {
             }}
           />
         )}
+        <Pagination meta={meta} loading={loading} filters={pagination} filter={(key, value) => setPagination((current) => ({ ...current, [key]: value, page: key === 'page' ? value : 1 }))} label="clubs" />
       </Card>
 
       <Modal

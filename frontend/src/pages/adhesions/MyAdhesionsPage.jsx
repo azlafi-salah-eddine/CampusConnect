@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from 'react'
+import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import Alert from '../../components/Alert'
 import Badge from '../../components/Badge'
@@ -11,42 +11,27 @@ import EmptyState from '../../components/EmptyState'
 import Icon from '../../components/Icons'
 import LoadingSpinner from '../../components/LoadingSpinner'
 import PageHeader from '../../components/PageHeader'
+import Pagination from '../../components/Pagination'
+import ListToolbar from '../../components/ListToolbar'
+import useApiList from '../../hooks/useApiList'
 import useToast from '../../hooks/useToast'
-import { getManagedClubs, getMyAdhesions, leaveClub } from '../../services/adhesionService'
+import { leaveClub } from '../../services/adhesionService'
 import { statusMeta } from '../../utils/constants'
 import { formatDateTime } from '../../utils/format'
 
 export default function MyAdhesionsPage() {
   const toast = useToast()
-  const [adhesions, setAdhesions] = useState([])
-  const [managedClubs, setManagedClubs] = useState([])
-  const [loading, setLoading] = useState(true)
-  const [error, setError] = useState('')
+  const list = useApiList('/api/adhesions')
+  const managed = useApiList('/api/adhesions/managed-clubs')
+  const adhesions = list.rows
+  const managedClubs = managed.rows
+  const loading = list.loading || managed.loading
+  const error = list.error || managed.error
   const [tab, setTab] = useState('demandes')
   const [toLeave, setToLeave] = useState(null)
   const [leaving, setLeaving] = useState(false)
 
-  const load = useCallback(async () => {
-    setLoading(true)
-    setError('')
-
-    try {
-      const [mesAdhesions, clubsGeres] = await Promise.all([
-        getMyAdhesions(),
-        getManagedClubs(),
-      ])
-      setAdhesions(mesAdhesions)
-      setManagedClubs(clubsGeres)
-    } catch (err) {
-      setError(err.message)
-    } finally {
-      setLoading(false)
-    }
-  }, [])
-
-  useEffect(() => {
-    load()
-  }, [load])
+  const load = () => Promise.all([list.refresh(), managed.refresh()])
 
   const handleLeave = async () => {
     if (!toLeave) return
@@ -65,14 +50,7 @@ export default function MyAdhesionsPage() {
     }
   }
 
-  const counts = useMemo(
-    () => ({
-      total: adhesions.length,
-      enAttente: adhesions.filter((adhesion) => adhesion.statut === 'en_attente').length,
-      acceptees: adhesions.filter((adhesion) => adhesion.statut === 'acceptee').length,
-    }),
-    [adhesions]
-  )
+  const counts = list.extra.stats || { total: 0, enAttente: 0, acceptees: 0 }
 
   const columns = [
     {
@@ -97,6 +75,7 @@ export default function MyAdhesionsPage() {
     },
     {
       key: 'date_demande',
+      width: '19%',
       label: 'Demandé le',
       render: (adhesion) => formatDateTime(adhesion.date_demande),
     },
@@ -115,13 +94,14 @@ export default function MyAdhesionsPage() {
     },
     {
       key: 'decision',
+      width: '19%',
       label: 'Décision',
       render: (adhesion) =>
         adhesion.date_decision ? formatDateTime(adhesion.date_decision) : '—',
     },
     {
       key: 'actions',
-      label: '',
+      label: 'Actions',
       render: (adhesion) =>
         adhesion.statut === 'acceptee' ? (
           <div className="data-table__actions">
@@ -167,21 +147,23 @@ export default function MyAdhesionsPage() {
         <Card>
           <div className="toolbar">
             <div className="toolbar__left">
-              <div className="tabs" role="tablist" aria-label="Sections">
+              <div className="tabs" role="group" aria-label="Sections">
                 <button
                   type="button"
                   className={`tab ${tab === 'demandes' ? 'is-active' : ''}`.trim()}
+                  aria-pressed={tab === 'demandes'}
                   onClick={() => setTab('demandes')}
                 >
                   Mes demandes<span className="tab__count">{counts.total}</span>
                 </button>
-                {managedClubs.length > 0 ? (
+                {managed.meta.total > 0 ? (
                   <button
                     type="button"
                     className={`tab ${tab === 'gestion' ? 'is-active' : ''}`.trim()}
+                    aria-pressed={tab === 'gestion'}
                     onClick={() => setTab('gestion')}
                   >
-                    Clubs gérés<span className="tab__count">{managedClubs.length}</span>
+                    Clubs gérés<span className="tab__count">{managed.meta.total}</span>
                   </button>
                 ) : null}
               </div>
@@ -198,7 +180,8 @@ export default function MyAdhesionsPage() {
           </div>
 
           {tab === 'demandes' ? (
-            <DataTable
+            <><ListToolbar list={list} placeholder="Rechercher un club…" /><DataTable
+              label="Mes demandes d’adhésion"
               columns={columns}
               rows={adhesions}
               rowKey="id_adhesion"
@@ -213,7 +196,7 @@ export default function MyAdhesionsPage() {
                   </Link>
                 ),
               }}
-            />
+            /><Pagination {...list} label="adhésions" /></>
           ) : (
             <div className="card__body">
               {managedClubs.length === 0 ? (
@@ -265,6 +248,7 @@ export default function MyAdhesionsPage() {
                   ))}
                 </div>
               )}
+              <Pagination {...managed} label="clubs gérés" />
             </div>
           )}
         </Card>

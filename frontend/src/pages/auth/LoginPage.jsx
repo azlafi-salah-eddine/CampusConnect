@@ -13,6 +13,8 @@ export default function LoginPage() {
   const toast = useToast()
   const navigate = useNavigate()
   const location = useLocation()
+  const from = location.state?.from
+  const returnTo = typeof from === 'string' && /^\/(?![\\/])/.test(from) ? from : null
 
   const [form, setForm] = useState({ email: '', password: '' })
   const [errors, setErrors] = useState({})
@@ -20,7 +22,7 @@ export default function LoginPage() {
   const [submitting, setSubmitting] = useState(false)
 
   if (user) {
-    return <Navigate to={dashboardPath(user.role)} replace />
+    return <Navigate to={returnTo || dashboardPath(user.role)} replace />
   }
 
   const handleChange = (event) => {
@@ -73,11 +75,14 @@ export default function LoginPage() {
 
       toast.success('Connexion réussie', `Bienvenue, ${currentUser.prenom}.`)
 
-      const from = location.state?.from
-      navigate(from && from.startsWith('/') ? from : dashboardPath(currentUser.role), {
+      navigate(returnTo || dashboardPath(currentUser.role), {
         replace: true,
       })
     } catch (error) {
+      if (error.code === 'EMAIL_NOT_VERIFIED') {
+        navigate('/verify-email', { state: { email: error.data?.email, message: error.message } })
+        return
+      }
       setErrors(error.errors || {})
       setGlobalError(error.message)
     } finally {
@@ -94,6 +99,10 @@ export default function LoginPage() {
           Accédez à votre espace étudiant, organisateur ou administrateur.
         </p>
       </div>
+
+      {location.state?.message ? (
+        <Alert variant="info" className="auth-alert">{location.state.message}</Alert>
+      ) : null}
 
       {globalError ? (
         <Alert variant="error" className="auth-alert" title="Connexion impossible">
@@ -130,6 +139,10 @@ export default function LoginPage() {
           />
         </div>
 
+        <div className="auth-form-meta">
+          <Link to="/forgot-password">Mot de passe oublié ?</Link>
+        </div>
+
         <div style={{ marginTop: 22 }}>
           <Button type="submit" block size="lg" loading={submitting}>
             Se connecter
@@ -139,6 +152,8 @@ export default function LoginPage() {
 
       <div className="auth-card__footer">
         Nouveau sur EduLink ? <Link to="/register">Créer un compte étudiant</Link>
+        <p><Link to="/verify-email">Vérifier mon adresse universitaire</Link></p>
+        <p><Link to="/">Retour à l’accueil</Link></p>
       </div>
     </AuthLayout>
   )

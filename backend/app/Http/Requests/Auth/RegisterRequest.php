@@ -7,6 +7,13 @@ use Illuminate\Validation\Rule;
 
 class RegisterRequest extends FormRequest
 {
+    protected function prepareForValidation(): void
+    {
+        if (is_string($this->input('email'))) {
+            $this->merge(['email' => strtolower(trim($this->input('email')))]);
+        }
+    }
+
     public function authorize(): bool
     {
         return true;
@@ -17,7 +24,7 @@ class RegisterRequest extends FormRequest
         return [
             'nom' => ['required', 'string', 'max:100'],
             'prenom' => ['required', 'string', 'max:100'],
-            'email' => ['required', 'string', 'email', 'max:190', Rule::unique('UTILISATEUR', 'email')],
+            'email' => ['bail', 'required', 'string', 'email', 'max:190', 'regex:/^[^@]+@usms\.ac\.ma$/i', Rule::unique('UTILISATEUR', 'email')],
             'CNE' => ['required', 'string', 'max:30', Rule::unique('ETUDIANT', 'CNE')],
             'telephone' => ['nullable', 'string', 'max:30', 'regex:/^[0-9+().\s-]{6,30}$/'],
             'filiere' => ['required', 'string', 'max:150'],
@@ -34,6 +41,7 @@ class RegisterRequest extends FormRequest
             'prenom.required' => 'Le prénom est obligatoire.',
             'email.required' => "L'adresse email est obligatoire.",
             'email.email' => "L'adresse email n'est pas valide.",
+            'email.regex' => 'Veuillez utiliser votre adresse e-mail universitaire se terminant par @usms.ac.ma.',
             'email.unique' => 'Un compte utilise déjà cette adresse email.',
             'CNE.required' => 'Le CNE est obligatoire.',
             'CNE.unique' => 'Ce CNE est déjà associé à un compte étudiant.',

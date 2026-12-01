@@ -9,5 +9,5 @@ export async function getProfile() {
 export async function updateProfile(formData) {
   const { data } = await api.post('/api/profile', formData)
 
-  return data.data.user
+  return data.data.verification_required ? { ...data.data, message: data.message } : data.data.user
 }

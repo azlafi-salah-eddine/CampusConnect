@@ -73,7 +73,7 @@ api.interceptors.response.use(
 
     const { status, data } = error.response
 
-    if (status === 401) {
+    if (status === 401 || (status === 403 && data?.code === 'ACCOUNT_DISABLED')) {
       window.dispatchEvent(new Event('auth:unauthorized'))
     }
 
@@ -86,9 +86,15 @@ api.interceptors.response.use(
       }
     }
 
-    const message = data?.message || STATUS_MESSAGES[status] || 'Une erreur est survenue.'
+    const useGenericMessage = status >= 500 || [401, 404, 419, 429].includes(status)
+      || (status === 403 && data?.message === 'This action is unauthorized.')
+    const message = (useGenericMessage ? STATUS_MESSAGES[status >= 500 ? 500 : status] : data?.message)
+      || STATUS_MESSAGES[status] || 'Une erreur est survenue.'
 
-    return Promise.reject(buildError(message, status, data?.errors, error))
+    const normalized = buildError(message, status, data?.errors, error)
+    normalized.code = data?.code
+    normalized.data = data?.data
+    return Promise.reject(normalized)
   }
 )
 

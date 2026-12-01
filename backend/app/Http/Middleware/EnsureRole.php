@@ -21,7 +21,10 @@ class EnsureRole
         }
 
         if (! $user->isActif()) {
-            return response()->json(['message' => 'Ce compte a été désactivé. Contactez un administrateur.'], 403);
+            return response()->json([
+                'message' => 'Ce compte a été désactivé. Contactez un administrateur.',
+                'code' => 'ACCOUNT_DISABLED',
+            ], 403);
         }
 
         if ($roles !== [] && ! in_array($user->role, $roles, true)) {

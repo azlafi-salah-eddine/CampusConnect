@@ -1,4 +1,4 @@
-/* ---------- Page de gestion ---------- */
+﻿/* ---------- Page de gestion ---------- */
 
 .management-summary {
   display: grid;
@@ -23,8 +23,8 @@
   border-radius: 9px;
   display: grid;
   place-items: center;
-  background: var(--surface-muted);
-  color: var(--text-muted);
+  background: var(--tone-surface);
+  color: var(--tone-ink);
   flex-shrink: 0;
 }
 
@@ -40,7 +40,7 @@
   color: var(--text-soft);
 }
 
-/* ---------- Désignation des responsables ---------- */
+/* ---------- Dأ©signation des responsables ---------- */
 
 .designation-layout {
   display: grid;
@@ -51,9 +51,9 @@
 
 .responsible-card {
   padding: 20px;
-  border: 1px solid rgba(0, 199, 217, 0.24);
+  border: 1px solid var(--cyan-edge);
   border-radius: var(--radius-md);
-  background: linear-gradient(180deg, var(--cyan-soft), #f8fdfe 70%);
+  background: linear-gradient(180deg, var(--cyan-soft), var(--surface) 80%);
 }
 
 .responsible-card--empty {
@@ -99,6 +99,7 @@
 .profile-summary {
   padding: 26px 22px;
   text-align: center;
+  background: linear-gradient(165deg, var(--cyan-soft), var(--surface) 49%);
 }
 
 .profile-summary__avatar-wrap {
@@ -122,7 +123,7 @@
   height: 32px;
   border-radius: 50%;
   border: 2px solid var(--white);
-  background: var(--blue);
+  background: var(--blue-dark);
   color: var(--white);
   display: grid;
   place-items: center;

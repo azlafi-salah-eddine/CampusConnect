@@ -1,6 +1,8 @@
 <?php
 
+use App\Http\Middleware\EnsureOrganizerActivated;
 use App\Http\Middleware\EnsureRole;
+use App\Http\Middleware\EnsureStudentEmailVerified;
 use Illuminate\Database\QueryException;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
@@ -20,6 +22,8 @@ return Application::configure(basePath: dirname(__DIR__))
 
         $middleware->alias([
             'role' => EnsureRole::class,
+            'student.verified' => EnsureStudentEmailVerified::class,
+            'organizer.activated' => EnsureOrganizerActivated::class,
         ]);
     })
     ->withExceptions(function (Exceptions $exceptions): void {

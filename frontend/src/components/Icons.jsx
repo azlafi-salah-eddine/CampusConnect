@@ -1,4 +1,10 @@
 const ICONS = {
+  bell: (
+    <>
+      <path d="M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9" />
+      <path d="M10 21h4" />
+    </>
+  ),
   dashboard: (
     <>
       <rect x="3" y="3" width="7" height="9" rx="1.5" />
@@ -148,6 +154,19 @@ const ICONS = {
       <circle cx="12" cy="13" r="3.5" />
     </>
   ),
+  mapPin: (
+    <>
+      <path d="M20 10c0 5-8 10-8 10S4 15 4 10a8 8 0 1 1 16 0Z" />
+      <circle cx="12" cy="10" r="2.5" />
+    </>
+  ),
+  userPlus: (
+    <>
+      <circle cx="9" cy="8" r="3" />
+      <path d="M3 20v-2a4 4 0 0 1 4-4h4a4 4 0 0 1 4 4v2M19 8v6m-3-3h6" />
+    </>
+  ),
+  arrowUpRight: <path d="M7 17 17 7M7 7h10v10" />,
   calendar: (
     <>
       <rect x="3" y="5" width="18" height="16" rx="2" />

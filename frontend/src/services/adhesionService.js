@@ -1,19 +1,19 @@
 import api from './api'
 
-export async function getMyAdhesions() {
-  const { data } = await api.get('/api/adhesions')
+export async function getMyAdhesions(params = {}) {
+  const { data } = await api.get('/api/adhesions', { params })
 
-  return data.data
+  return data
 }
 
-export async function getManagedClubs() {
-  const { data } = await api.get('/api/adhesions/managed-clubs')
+export async function getManagedClubs(params = {}) {
+  const { data } = await api.get('/api/adhesions/managed-clubs', { params })
 
-  return data.data
+  return data
 }
 
-export async function getClubRequests(clubId) {
-  const { data } = await api.get(`/api/clubs/${clubId}/adhesions`)
+export async function getClubRequests(clubId, params = {}) {
+  const { data } = await api.get(`/api/clubs/${clubId}/adhesions`, { params })
 
   return data.data
 }

@@ -2,6 +2,7 @@
 
 namespace Tests\Feature;
 
+use App\Models\Adhesion;
 use App\Models\Club;
 use Illuminate\Foundation\Testing\DatabaseTransactions;
 use Laravel\Sanctum\Sanctum;
@@ -88,5 +89,38 @@ class ClubsTest extends TestCase
         $this->getJson("/api/clubs/{$archive->id_club}")
             ->assertOk()
             ->assertJsonPath('data.club.statut', 'archive');
+    }
+
+    public function test_catalogue_paginates_and_filters_student_memberships_on_the_server(): void
+    {
+        $admin = $this->createAdministrateur();
+        $student = $this->createEtudiant();
+        $clubs = collect(range(1, 12))->map(fn (int $number) => $this->createClub($admin, ['nom' => 'Club '.str_pad((string) $number, 2, '0', STR_PAD_LEFT)]));
+        $this->addAcceptedMember($student, $clubs[0]);
+        Adhesion::create([
+            'date_demande' => now(),
+            'statut' => 'en_attente',
+            'id_etudiant' => $student->getKey(),
+            'id_club' => $clubs[1]->getKey(),
+        ]);
+
+        Sanctum::actingAs($student);
+
+        $this->getJson('/api/clubs?per_page=10&page=1')->assertOk()
+            ->assertJsonCount(10, 'data')
+            ->assertJsonPath('meta.total', 12)
+            ->assertJsonPath('meta.current_page', 1);
+        $this->getJson('/api/clubs?per_page=10&page=2')->assertOk()
+            ->assertJsonCount(2, 'data')
+            ->assertJsonPath('meta.current_page', 2);
+        $this->getJson('/api/clubs?adhesion_statut=acceptee')->assertOk()
+            ->assertJsonCount(1, 'data')
+            ->assertJsonPath('data.0.id_club', $clubs[0]->getKey())
+            ->assertJsonPath('stats.mes_clubs', 1);
+        $this->getJson('/api/clubs?adhesion_statut=en_attente')->assertOk()
+            ->assertJsonCount(1, 'data')
+            ->assertJsonPath('data.0.id_club', $clubs[1]->getKey())
+            ->assertJsonPath('stats.demandes_en_attente', 1);
+        $this->getJson('/api/clubs?per_page=500')->assertUnprocessable()->assertJsonValidationErrors('per_page');
     }
 }

@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from 'react'
+import { useCallback, useEffect, useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
 import Alert from '../../components/Alert'
 import Avatar from '../../components/Avatar'
@@ -10,6 +10,7 @@ import DataTable from '../../components/DataTable'
 import Icon from '../../components/Icons'
 import LoadingSpinner from '../../components/LoadingSpinner'
 import PageHeader from '../../components/PageHeader'
+import Pagination from '../../components/Pagination'
 import { decideAdhesion, getClubRequests } from '../../services/adhesionService'
 import { statusMeta } from '../../utils/constants'
 import { formatDateTime } from '../../utils/format'
@@ -18,7 +19,7 @@ const FILTERS = [
   { key: 'en_attente', label: 'En attente' },
   { key: 'acceptee', label: 'Acceptées' },
   { key: 'refusee', label: 'Refusées' },
-  { key: 'quittee', label: 'Quittées' },
+  { key: 'quitte', label: 'Quittées' },
   { key: 'toutes', label: 'Toutes' },
 ]
 
@@ -28,6 +29,7 @@ export default function ClubAdhesionRequestsPage() {
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
   const [filter, setFilter] = useState('en_attente')
+  const [pagination, setPagination] = useState({ page: 1, per_page: 20 })
   const [decision, setDecision] = useState(null)
   const [processing, setProcessing] = useState(false)
 
@@ -36,13 +38,13 @@ export default function ClubAdhesionRequestsPage() {
     setError('')
 
     try {
-      setData(await getClubRequests(clubId))
+      setData(await getClubRequests(clubId, { ...pagination, statut: filter === 'toutes' ? undefined : filter }))
     } catch (err) {
       setError(err.message)
     } finally {
       setLoading(false)
     }
-  }, [clubId])
+  }, [clubId, filter, pagination])
 
   useEffect(() => {
     load()
@@ -66,20 +68,7 @@ export default function ClubAdhesionRequestsPage() {
 
   const demandes = data?.demandes || []
 
-  const counts = useMemo(() => {
-    const base = { en_attente: 0, acceptee: 0, refusee: 0, quittee: 0, toutes: demandes.length }
-
-    demandes.forEach((demande) => {
-      if (base[demande.statut] !== undefined) base[demande.statut] += 1
-    })
-
-    return base
-  }, [demandes])
-
-  const filtered = useMemo(
-    () => (filter === 'toutes' ? demandes : demandes.filter((item) => item.statut === filter)),
-    [demandes, filter]
-  )
+  const counts = data?.counts || {}
 
   const columns = [
     {
@@ -113,6 +102,7 @@ export default function ClubAdhesionRequestsPage() {
     },
     {
       key: 'date_demande',
+      width: '17%',
       label: 'Demandé le',
       render: (demande) => formatDateTime(demande.date_demande),
     },
@@ -131,7 +121,8 @@ export default function ClubAdhesionRequestsPage() {
     },
     {
       key: 'actions',
-      label: '',
+      label: 'Actions',
+      width: '24%',
       render: (demande) =>
         demande.statut === 'en_attente' ? (
           <div className="data-table__actions">
@@ -206,16 +197,17 @@ export default function ClubAdhesionRequestsPage() {
           <Card>
             <div className="toolbar">
               <div className="toolbar__left">
-                <div className="tabs" role="tablist" aria-label="Filtrer les demandes">
+                <div className="tabs" role="group" aria-label="Filtrer les demandes">
                   {FILTERS.map((item) => (
                     <button
                       key={item.key}
                       type="button"
                       className={`tab ${filter === item.key ? 'is-active' : ''}`.trim()}
-                      onClick={() => setFilter(item.key)}
+                      aria-pressed={filter === item.key}
+                      onClick={() => { setFilter(item.key); setPagination((current) => ({ ...current, page: 1 })) }}
                     >
                       {item.label}
-                      <span className="tab__count">{counts[item.key]}</span>
+                      <span className="tab__count">{counts[item.key] || 0}</span>
                     </button>
                   ))}
                 </div>
@@ -223,8 +215,9 @@ export default function ClubAdhesionRequestsPage() {
             </div>
 
             <DataTable
+              label="Demandes d’adhésion au club"
               columns={columns}
-              rows={filtered}
+              rows={demandes}
               rowKey="id_adhesion"
               empty={{
                 icon: 'adhesions',
@@ -238,6 +231,8 @@ export default function ClubAdhesionRequestsPage() {
                     : 'Changez de filtre pour consulter l’historique.',
               }}
             />
+            <Pagination meta={data.meta} loading={loading} filters={pagination}
+              filter={(key, value) => setPagination((current) => ({ ...current, [key]: value, page: key === 'page' ? value : 1 }))} label="adhésions" />
           </Card>
         </>
       ) : null}

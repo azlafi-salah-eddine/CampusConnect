@@ -53,6 +53,11 @@ class Club extends Model
         return $this->hasMany(Adhesion::class, 'id_club', 'id_club');
     }
 
+    public function evenements(): HasMany
+    {
+        return $this->hasMany(Evenement::class, 'id_club', 'id_club');
+    }
+
     public function membres(): HasMany
     {
         return $this->hasMany(Adhesion::class, 'id_club', 'id_club')

@@ -4,6 +4,7 @@ namespace App\Http\Controllers\API;
 
 use App\Http\Controllers\Controller;
 use App\Http\Requests\DecideAdhesionRequest;
+use App\Http\Requests\ListRequest;
 use App\Http\Resources\AdhesionResource;
 use App\Http\Resources\ClubResource;
 use App\Models\Adhesion;
@@ -15,18 +16,28 @@ use Illuminate\Http\Resources\Json\AnonymousResourceCollection;
 
 class AdhesionController extends Controller
 {
-    public function mine(Request $request): AnonymousResourceCollection
+    public function mine(ListRequest $request): AnonymousResourceCollection
     {
         $adhesions = Adhesion::query()
             ->where('id_etudiant', $request->user()->id_utilisateur)
             ->with(['club', 'etudiant.utilisateur'])
+            ->when($request->filled('statut'), fn ($query) => $query->where('statut', $request->input('statut')))
+            ->when($request->filled('q'), fn ($query) => $query->whereHas('club', fn ($club) => $club->where('nom', 'like', '%'.$request->input('q').'%')))
             ->orderByDesc('date_demande')
-            ->get();
+            ->orderByDesc('id_adhesion')
+            ->paginate($request->pageSize());
 
-        return AdhesionResource::collection($adhesions);
+        $counts = Adhesion::query()->where('id_etudiant', $request->user()->getKey())
+            ->selectRaw('statut, COUNT(*) AS total')->groupBy('statut')->pluck('total', 'statut');
+
+        return AdhesionResource::collection($adhesions)->additional(['stats' => [
+            'total' => $counts->sum(),
+            'enAttente' => (int) ($counts['en_attente'] ?? 0),
+            'acceptees' => (int) ($counts['acceptee'] ?? 0),
+        ]]);
     }
 
-    public function managedClubs(Request $request): AnonymousResourceCollection
+    public function managedClubs(ListRequest $request): AnonymousResourceCollection
     {
         $user = $request->user();
 
@@ -37,10 +48,12 @@ class AdhesionController extends Controller
             })
             ->with('responsableActif.etudiant.utilisateur')
             ->withCount(['membres as membres_count', 'demandesEnAttente as demandes_en_attente_count'])
+            ->when($request->filled('q'), fn ($query) => $query->where('nom', 'like', '%'.$request->input('q').'%'))
             ->orderBy('nom')
-            ->get();
+            ->orderBy('id_club')
+            ->paginate($request->pageSize());
 
-        $clubs->each(function (Club $club) {
+        $clubs->getCollection()->each(function (Club $club) {
             $club->setAttribute('adhesion_statut', null);
             $club->setAttribute('mon_adhesion', null);
             $club->setAttribute('peut_rejoindre', false);
@@ -49,7 +62,7 @@ class AdhesionController extends Controller
         return ClubResource::collection($clubs);
     }
 
-    public function clubAdhesions(Club $club): JsonResponse
+    public function clubAdhesions(ListRequest $request, Club $club): JsonResponse
     {
         $this->authorize('viewRequests', $club);
 
@@ -63,13 +76,23 @@ class AdhesionController extends Controller
         $demandes = Adhesion::query()
             ->where('id_club', $club->id_club)
             ->with(['etudiant.utilisateur', 'club'])
+            ->when($request->filled('statut'), fn ($query) => $query->where('statut', $request->input('statut')))
+            ->when($request->filled('q'), fn ($query) => $query->whereHas('etudiant.utilisateur', fn ($student) => $student
+                ->where('nom', 'like', '%'.$request->input('q').'%')
+                ->orWhere('prenom', 'like', '%'.$request->input('q').'%')))
             ->orderByDesc('date_demande')
-            ->get();
+            ->orderByDesc('id_adhesion')
+            ->paginate($request->pageSize());
+
+        $counts = Adhesion::query()->where('id_club', $club->id_club)
+            ->selectRaw('statut, COUNT(*) AS total')->groupBy('statut')->pluck('total', 'statut');
 
         return response()->json([
             'data' => [
                 'club' => new ClubResource($club),
-                'demandes' => AdhesionResource::collection($demandes)->resolve(),
+                'demandes' => AdhesionResource::collection($demandes->getCollection())->resolve(),
+                'meta' => array_diff_key($demandes->toArray(), array_flip(['data', 'links'])),
+                'counts' => [...$counts->toArray(), 'toutes' => $counts->sum()],
                 'peut_gerer' => true,
             ],
         ]);
@@ -92,7 +115,7 @@ class AdhesionController extends Controller
     {
         $this->authorize('decide', $adhesion);
 
-        $adhesion = $service->decide($adhesion, $request->validated('statut'));
+        $adhesion = $service->decide($adhesion, $request->validated('statut'), $request->user());
 
         return response()->json([
             'message' => $adhesion->statut === 'acceptee'

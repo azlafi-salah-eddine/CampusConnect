@@ -4,7 +4,9 @@ namespace Tests\Feature;
 
 use App\Models\Adhesion;
 use App\Models\DesignationResponsable;
+use App\Services\AdhesionService;
 use Illuminate\Foundation\Testing\DatabaseTransactions;
+use Illuminate\Validation\ValidationException;
 use Laravel\Sanctum\Sanctum;
 use Tests\Concerns\CreatesEduLinkUsers;
 use Tests\TestCase;
@@ -121,5 +123,49 @@ class AdhesionTest extends TestCase
             ->where('id_etudiant', $etudiant->id_utilisateur)
             ->where('id_club', $club->id_club)
             ->count());
+    }
+
+    public function test_a_stale_membership_cannot_overwrite_a_decision_already_saved(): void
+    {
+        $admin = $this->createAdministrateur();
+        $club = $this->createClub($admin);
+        $service = app(AdhesionService::class);
+        $pending = $service->request($this->createEtudiant(), $club);
+        $service->decide($pending, 'refusee', $admin);
+
+        try {
+            $service->decide($pending, 'acceptee', $admin);
+            $this->fail('Une décision déjà enregistrée ne doit pas être écrasée.');
+        } catch (ValidationException $exception) {
+            $this->assertSame(['adhesion' => ['Cette demande a déjà été traitée.']], $exception->errors());
+        }
+
+        $this->assertDatabaseHas('ADHESION', ['id_adhesion' => $pending->getKey(), 'statut' => 'refusee']);
+    }
+
+    public function test_membership_history_and_club_requests_paginate_and_keep_global_counts(): void
+    {
+        $admin = $this->createAdministrateur();
+        $student = $this->createEtudiant();
+        $club = $this->createClub($admin);
+        $memberships = [];
+        for ($index = 0; $index < 12; $index++) {
+            $memberships[] = $this->addAcceptedMember($student, $club);
+            $memberships[$index]->update(['statut' => 'quitte', 'date_depart' => now()]);
+        }
+        $pending = app(AdhesionService::class)->request($student, $club);
+
+        Sanctum::actingAs($student);
+        $this->getJson('/api/adhesions?per_page=10&page=2')->assertOk()->assertJsonCount(3, 'data')
+            ->assertJsonPath('meta.total', 13)->assertJsonPath('stats.total', 13)->assertJsonPath('stats.enAttente', 1);
+        $this->getJson('/api/adhesions?statut=quitte&per_page=10&page=2')->assertOk()->assertJsonCount(2, 'data')
+            ->assertJsonPath('meta.total', 12)->assertJsonPath('stats.total', 13);
+        $this->getJson('/api/adhesions?statut=en_attente')->assertOk()->assertJsonCount(1, 'data')
+            ->assertJsonPath('data.0.id_adhesion', $pending->getKey());
+
+        Sanctum::actingAs($admin);
+        $this->getJson('/api/clubs/'.$club->getKey().'/adhesions?per_page=10&page=2')->assertOk()
+            ->assertJsonCount(3, 'data.demandes')->assertJsonPath('data.meta.total', 13)
+            ->assertJsonPath('data.counts.toutes', 13)->assertJsonPath('data.counts.en_attente', 1);
     }
 }

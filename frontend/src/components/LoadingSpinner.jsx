@@ -11,7 +11,7 @@ export function FullPageLoader({ label = 'Chargement de votre espace…' }) {
   return (
     <div className="page-loader" role="status" aria-live="polite">
       <div className="page-loader__inner">
-        <img src="/images/edulink-logo.png" alt="EduLink" />
+        <img src="/images/edulink-log02.png" alt="EduLink" />
         <span className="page-loader__bar" aria-hidden="true" />
         <span className="sr-only">{label}</span>
       </div>

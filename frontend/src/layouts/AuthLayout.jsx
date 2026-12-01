@@ -1,25 +1,57 @@
+import { Link } from 'react-router-dom'
 import Icon from '../components/Icons'
 import Logo from '../components/Logo'
 
 const FEATURES = [
   {
     icon: 'clubs',
+    tone: 'blue',
     title: 'Une vie associative connectée',
     text: 'Découvrez les clubs de votre campus et rejoignez ceux qui vous ressemblent.',
   },
   {
     icon: 'adhesions',
+    tone: 'cyan',
     title: 'Des demandes suivies en temps réel',
     text: 'Suivez chaque demande d’adhésion et son statut, sans relance ni papier.',
   },
   {
     icon: 'shield',
+    tone: 'coral',
     title: 'Un espace pour chaque rôle',
     text: 'Étudiants, organisateurs et administrateurs disposent d’outils dédiés.',
   },
 ]
 
-export default function AuthLayout({ children, wide = false }) {
+export default function AuthLayout({ children, wide = false, variant = 'split', colorLogo = false }) {
+  if (variant === 'centered') {
+    return (
+      <div className="auth-centered">
+        <div className="auth-centered__glow auth-centered__glow--one" aria-hidden="true" />
+        <div className="auth-centered__glow auth-centered__glow--two" aria-hidden="true" />
+
+        <main className="auth-centered__main">
+          <div className={`auth-centered__brand ${colorLogo ? 'auth-centered__brand--color' : ''}`.trim()}>
+            {colorLogo ? (
+              <Link to="/login" className="auth-centered__color-logo" aria-label="EduLink connexion">
+                <img src="/images/edulink-log02.png" alt="EduLink" />
+              </Link>
+            ) : (
+              <Logo size="md" to="/login" ariaLabel="EduLink — connexion" />
+            )}
+          </div>
+
+          <div className={`auth-panel ${wide ? 'auth-panel--wide' : ''}`.trim()}>{children}</div>
+
+          <p className="auth-centered__footer">
+            <span className="sidebar__dot" aria-hidden="true" />
+            EduLink · Plateforme universitaire
+          </p>
+        </main>
+      </div>
+    )
+  }
+
   return (
     <div className="auth-shell">
       <aside className="auth-brand">
@@ -41,7 +73,7 @@ export default function AuthLayout({ children, wide = false }) {
           <ul className="auth-features">
             {FEATURES.map((feature) => (
               <li className="auth-feature" key={feature.title}>
-                <span className="auth-feature__icon" aria-hidden="true">
+                <span className={`auth-feature__icon tone-${feature.tone}`} aria-hidden="true">
                   <Icon name={feature.icon} size={18} />
                 </span>
                 <div>
@@ -55,7 +87,7 @@ export default function AuthLayout({ children, wide = false }) {
 
         <p className="auth-brand__footer">
           <span className="sidebar__dot" aria-hidden="true" />
-          EduLink — Plateforme universitaire · Sprint 1
+          EduLink — Plateforme universitaire
         </p>
       </aside>
 

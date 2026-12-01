@@ -11,7 +11,9 @@ import DataTable from '../../components/DataTable'
 import EmptyState from '../../components/EmptyState'
 import Icon from '../../components/Icons'
 import LoadingSpinner from '../../components/LoadingSpinner'
+import Input from '../../components/Input'
 import PageHeader from '../../components/PageHeader'
+import Pagination from '../../components/Pagination'
 import useToast from '../../hooks/useToast'
 import {
   designateResponsible,
@@ -20,6 +22,7 @@ import {
   terminateDesignation,
 } from '../../services/clubService'
 import { formatDate } from '../../utils/format'
+import useDebouncedValue from '../../hooks/useDebouncedValue'
 
 export default function ResponsibleDesignationPage() {
   const toast = useToast()
@@ -35,21 +38,31 @@ export default function ResponsibleDesignationPage() {
   const [toDesignate, setToDesignate] = useState(null)
   const [toTerminate, setToTerminate] = useState(null)
   const [terminating, setTerminating] = useState(false)
+  const [search, setSearch] = useState('')
+  const [pagination, setPagination] = useState({ page: 1, per_page: 20 })
+  const [clubsMeta, setClubsMeta] = useState({ current_page: 1, last_page: 1, total: 0 })
+  const debouncedSearch = useDebouncedValue(search, 300)
+  const [detailPagination, setDetailPagination] = useState({ members_page: 1, history_page: 1, per_page: 20 })
 
   const loadClubs = useCallback(async () => {
     setLoadingClubs(true)
     setError('')
 
     try {
-      const liste = await listClubs({ statut: 'tous' })
+      const { clubs: liste, meta } = await listClubs({
+        statut: 'tous',
+        ...pagination,
+        q: debouncedSearch || undefined,
+      })
       setClubs(liste)
+      setClubsMeta(meta)
       setSelectedId((current) => current || String(liste[0]?.id_club || ''))
     } catch (err) {
       setError(err.message)
     } finally {
       setLoadingClubs(false)
     }
-  }, [])
+  }, [debouncedSearch, pagination])
 
   const loadDesignation = useCallback(async (clubId) => {
     if (!clubId) {
@@ -61,14 +74,14 @@ export default function ResponsibleDesignationPage() {
     setError('')
 
     try {
-      setData(await getDesignation(clubId))
+      setData(await getDesignation(clubId, detailPagination))
     } catch (err) {
       setError(err.message)
       setData(null)
     } finally {
       setLoadingData(false)
     }
-  }, [])
+  }, [detailPagination])
 
   useEffect(() => {
     loadClubs()
@@ -79,6 +92,7 @@ export default function ResponsibleDesignationPage() {
   }, [selectedId, loadDesignation])
 
   const handleSelect = (clubId) => {
+    setDetailPagination((current) => ({ ...current, members_page: 1, history_page: 1 }))
     setSelectedId(String(clubId))
     setSearchParams({ club: String(clubId) }, { replace: true })
   }
@@ -140,11 +154,13 @@ export default function ResponsibleDesignationPage() {
     },
     {
       key: 'date_designation',
+      width: '18%',
       label: 'Désigné le',
       render: (designation) => formatDate(designation.date_designation),
     },
     {
       key: 'date_fin',
+      width: '16%',
       label: 'Fin',
       render: (designation) => (designation.date_fin ? formatDate(designation.date_fin) : '—'),
     },
@@ -159,7 +175,7 @@ export default function ResponsibleDesignationPage() {
     },
     {
       key: 'actions',
-      label: '',
+      label: 'Actions',
       render: (designation) =>
         designation.statut === 'active' ? (
           <div className="data-table__actions">
@@ -207,7 +223,7 @@ export default function ResponsibleDesignationPage() {
 
       {loadingClubs ? (
         <LoadingSpinner label="Chargement des clubs…" />
-      ) : clubs.length === 0 ? (
+      ) : clubs.length === 0 && !search ? (
         <Card>
           <EmptyState
             icon="building"
@@ -226,10 +242,12 @@ export default function ResponsibleDesignationPage() {
             <div className="card__header">
               <div>
                 <h2 className="card__title">Clubs</h2>
-                <p className="card__subtitle">{clubs.length} club{clubs.length > 1 ? 's' : ''}</p>
+                <p className="card__subtitle">{clubsMeta.total} club{clubsMeta.total > 1 ? 's' : ''}</p>
               </div>
             </div>
             <div className="card__body" style={{ padding: 14 }}>
+              <Input aria-label="Rechercher un club" placeholder="Rechercher un club…" value={search}
+                onChange={(event) => { setSearch(event.target.value); setPagination((current) => ({ ...current, page: 1 })) }} />
               <div className="club-mini-list">
                 {clubs.map((club) => (
                   <button
@@ -251,6 +269,9 @@ export default function ResponsibleDesignationPage() {
                   </button>
                 ))}
               </div>
+              <Pagination meta={clubsMeta} loading={loadingClubs} filters={pagination}
+                filter={(key, value) => setPagination((current) => ({ ...current, [key]: value, page: key === 'page' ? value : 1 }))}
+                label="clubs" />
             </div>
           </Card>
 
@@ -311,7 +332,7 @@ export default function ResponsibleDesignationPage() {
                       Seuls les membres acceptés peuvent devenir responsables
                     </p>
                   </div>
-                  <Badge tone="muted">{data.membres.length}</Badge>
+                  <Badge tone="muted">{data.membres_meta.total}</Badge>
                 </div>
 
                 {data.membres.length === 0 ? (
@@ -363,6 +384,10 @@ export default function ResponsibleDesignationPage() {
                     ))}
                   </div>
                 )}
+                <Pagination meta={data.membres_meta} loading={loadingData} filters={detailPagination}
+                  filter={(key, value) => setDetailPagination((current) => key === 'page'
+                    ? { ...current, members_page: value }
+                    : { ...current, per_page: value, members_page: 1, history_page: 1 })} label="membres" />
               </Card>
 
               <Card>
@@ -373,6 +398,7 @@ export default function ResponsibleDesignationPage() {
                   </div>
                 </div>
                 <DataTable
+                  label="Historique des désignations"
                   columns={historiqueColumns}
                   rows={data.historique}
                   rowKey="id_designation"
@@ -383,6 +409,10 @@ export default function ResponsibleDesignationPage() {
                     description: 'L’historique apparaîtra après la première désignation.',
                   }}
                 />
+                <Pagination meta={data.historique_meta} loading={loadingData} filters={detailPagination}
+                  filter={(key, value) => setDetailPagination((current) => key === 'page'
+                    ? { ...current, history_page: value }
+                    : { ...current, per_page: value, members_page: 1, history_page: 1 })} label="désignations" />
               </Card>
             </div>
           ) : (

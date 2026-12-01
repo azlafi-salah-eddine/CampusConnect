@@ -1,4 +1,5 @@
 import { useRef, useState } from 'react'
+import { useNavigate } from 'react-router-dom'
 import Alert from '../../components/Alert'
 import Avatar from '../../components/Avatar'
 import Badge from '../../components/Badge'
@@ -36,6 +37,7 @@ function buildForm(user) {
 
 export default function ProfilePage() {
   const { user, updateUser } = useAuth()
+  const navigate = useNavigate()
   const toast = useToast()
   const fileInputRef = useRef(null)
 
@@ -176,8 +178,8 @@ export default function ProfilePage() {
         payload.append('niveau_acces', form.niveau_acces.trim())
       }
 
+      if (form.current_password) payload.append('current_password', form.current_password)
       if (form.password) {
-        payload.append('current_password', form.current_password)
         payload.append('password', form.password)
         payload.append('password_confirmation', form.password_confirmation)
       }
@@ -186,6 +188,11 @@ export default function ProfilePage() {
       if (photoFile) payload.append('photo', photoFile)
 
       const updatedUser = await updateProfile(payload)
+      if (updatedUser.verification_required) {
+        updateUser(null)
+        navigate('/verify-email', { replace: true, state: updatedUser })
+        return
+      }
       const nextForm = buildForm(updatedUser)
 
       updateUser(updatedUser)
@@ -464,7 +471,8 @@ export default function ProfilePage() {
             <div className="form-section">
               <h2 className="form-section__title">Sécurité</h2>
               <p className="form-section__hint">
-                Laissez ces champs vides si vous ne souhaitez pas changer de mot de passe.
+                Le mot de passe actuel est requis pour changer de mot de passe ou d’adresse universitaire.
+                Une nouvelle adresse étudiante doit se terminer par @usms.ac.ma et sera vérifiée par code.
               </p>
 
               <div className="form-grid">

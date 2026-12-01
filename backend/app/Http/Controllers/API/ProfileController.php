@@ -6,8 +6,10 @@ use App\Http\Controllers\Controller;
 use App\Http\Requests\UpdateProfileRequest;
 use App\Http\Resources\UserResource;
 use App\Models\Etudiant;
+use App\Services\StudentEmailVerificationService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Storage;
@@ -27,12 +29,14 @@ class ProfileController extends Controller
         ]);
     }
 
-    public function update(UpdateProfileRequest $request): JsonResponse
+    public function update(UpdateProfileRequest $request, StudentEmailVerificationService $verification): JsonResponse
     {
         $user = $request->user();
         $data = $request->validated();
 
-        if (! empty($data['password'])) {
+        $emailChanged = $user->isEtudiant() && strtolower($user->email) !== $data['email'];
+
+        if (! empty($data['password']) || $emailChanged) {
             if (! Hash::check($data['current_password'] ?? '', $user->mot_de_passe)) {
                 throw ValidationException::withMessages([
                     'current_password' => 'Le mot de passe actuel est incorrect.',
@@ -49,7 +53,7 @@ class ProfileController extends Controller
         }
 
         try {
-            DB::transaction(function () use ($request, $user, $data, $newPhoto) {
+            DB::transaction(function () use ($request, $user, $data, $newPhoto, $emailChanged, $verification) {
                 $user->nom = $data['nom'];
                 $user->prenom = $data['prenom'];
                 $user->email = $data['email'];
@@ -67,6 +71,9 @@ class ProfileController extends Controller
 
                 // Le rôle n'est jamais modifiable depuis le profil.
                 $user->save();
+                if ($emailChanged) {
+                    $verification->enroll($user);
+                }
 
                 if ($user->isEtudiant()) {
                     $etudiant = $user->etudiant ?? new Etudiant(['id_utilisateur' => $user->id_utilisateur]);
@@ -102,6 +109,22 @@ class ProfileController extends Controller
 
         if ($oldPhoto && ($newPhoto || $request->boolean('remove_photo'))) {
             $this->deletePhotoFile($oldPhoto);
+        }
+
+        if ($emailChanged) {
+            $delivery = $verification->send($user);
+            Auth::guard('web')->logout();
+            if ($request->hasSession()) {
+                $request->session()->invalidate();
+                $request->session()->regenerateToken();
+            }
+
+            return response()->json([
+                'message' => $delivery['mail_sent']
+                    ? 'Profil enregistré. Vérifiez votre nouvelle adresse avant de vous reconnecter.'
+                    : 'Profil enregistré. L’envoi du code est indisponible ; réessayez dans une minute.',
+                'data' => ['email' => $user->email, 'verification_required' => true, ...$delivery],
+            ]);
         }
 
         return response()->json([

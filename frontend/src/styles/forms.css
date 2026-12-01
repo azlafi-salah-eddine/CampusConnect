@@ -1,4 +1,4 @@
-/* ---------- Champs de formulaire ---------- */
+﻿/* ---------- Champs de formulaire ---------- */
 
 .field {
   display: flex;
@@ -14,7 +14,7 @@
 }
 
 .field__label span {
-  color: var(--coral);
+  color: var(--coral-dark);
 }
 
 .field__hint {
@@ -24,7 +24,7 @@
 
 .field__error {
   font-size: 11.5px;
-  color: var(--coral);
+  color: var(--coral-dark);
   display: flex;
   align-items: center;
   gap: 5px;
@@ -86,7 +86,7 @@
 .input:hover,
 .select:hover,
 .textarea:hover {
-  border-color: #c4d2e6;
+  border-color: var(--blue-edge);
 }
 
 .input:focus,
@@ -94,7 +94,7 @@
 .textarea:focus {
   outline: none;
   border-color: var(--blue);
-  box-shadow: 0 0 0 3px rgba(8, 117, 232, 0.12);
+  box-shadow: var(--focus-blue);
 }
 
 .input--with-icon {
@@ -115,7 +115,7 @@
 .select--error:focus,
 .textarea--error:focus {
   border-color: var(--coral);
-  box-shadow: 0 0 0 3px rgba(244, 119, 91, 0.13);
+  box-shadow: var(--focus-coral);
 }
 
 .textarea {
@@ -208,8 +208,8 @@
 
 .search-field {
   position: relative;
-  min-width: 240px;
-  flex: 1;
+  min-width: 0;
+  flex: 1 1 240px;
   max-width: 380px;
 }
 
@@ -223,6 +223,6 @@
   left: 13px;
   top: 50%;
   transform: translateY(-50%);
-  color: var(--text-soft);
+  color: var(--blue-dark);
   pointer-events: none;
 }
