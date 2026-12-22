@@ -8,6 +8,7 @@ use App\Http\Requests\Admin\AdminUserUpdateRequest;
 use App\Http\Requests\Admin\StoreOrganizerRequest;
 use App\Http\Resources\AdminUserResource;
 use App\Models\Etudiant;
+use App\Models\Filiere;
 use App\Models\User;
 use App\Services\OrganizerActivationService;
 use App\Services\StudentEmailVerificationService;
@@ -18,7 +19,7 @@ use Illuminate\Validation\ValidationException;
 
 class AdminUserController extends Controller
 {
-    private const RELATIONS = ['etudiant', 'organisateur', 'administrateur', 'emailVerification', 'organizerActivation'];
+    private const RELATIONS = ['etudiant.interests', 'organisateur', 'administrateur', 'emailVerification', 'organizerActivation'];
 
     public function index(AdminUserIndexRequest $request): JsonResponse
     {
@@ -104,16 +105,14 @@ class AdminUserController extends Controller
             $user->nom = $data['nom'];
             $user->prenom = $data['prenom'];
             $user->email = strtolower($data['email']);
-            $user->telephone = $data['telephone'] ?? null;
             $user->save();
 
             if ($user->isEtudiant()) {
                 $etudiant = $user->etudiant ?? new Etudiant(['id_utilisateur' => $user->id_utilisateur]);
                 $etudiant->id_utilisateur = $user->id_utilisateur;
-                $etudiant->CNE = $data['CNE'];
-                $etudiant->filiere = $data['filiere'] ?? null;
-                $etudiant->niveau = $data['niveau'] ?? null;
-                $etudiant->departement = $data['departement'] ?? null;
+                if (array_key_exists('id_filiere', $data)) {
+                    $etudiant->id_filiere = Filiere::forSelection((int) $data['id_filiere'], $etudiant->id_filiere)->getKey();
+                }
                 $etudiant->save();
 
                 if ($emailChanged) {

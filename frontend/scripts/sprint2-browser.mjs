@@ -3,7 +3,7 @@
 import { spawn } from 'node:child_process'
 import { mkdtemp, mkdir, rm, writeFile, readFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
-import { join, resolve } from 'node:path'
+import { basename, dirname, join, resolve } from 'node:path'
 import assert from 'node:assert/strict'
 
 const baseURL = process.env.QA_BASE_URL || 'http://localhost:5191'
@@ -14,7 +14,7 @@ const profile = await mkdtemp(join(tmpdir(), 'edulink-ui-'))
 const port = 9441
 const chrome = spawn(chromePath, ['--headless=new', '--disable-gpu', '--no-first-run',
   '--hide-scrollbars', '--force-color-profile=srgb',
-  `--remote-debugging-port=${port}`, `--user-data-dir=${profile}`, 'about:blank'], { stdio: 'ignore' })
+  `--remote-debugging-port=${port}`, `--user-data-dir=${profile}`, 'about:blank'], { stdio: 'ignore', windowsHide: true })
 const pause = (ms) => new Promise((resolvePromise) => setTimeout(resolvePromise, ms))
 let ws
 const errors = []
@@ -135,7 +135,7 @@ try {
     await writeFile(join(artifacts, name + '.png'), Buffer.from(screenshot.data, 'base64'))
   }
   await send('Emulation.setEmulatedMedia', { features: [{ name: 'prefers-reduced-motion', value: 'reduce' }] })
-  const publicWidths = [[1440,970],[768,1024],[390,844],[320,770]]
+  const publicWidths = [[1440,970],[1024,900],[768,1024],[390,844],[320,770]]
   const publicPaths = [
     ['/', '.public-hero__image', '.public-club-card', '.public-event-card'],
     ['/clubs', '.public-club-card'],
@@ -155,6 +155,38 @@ try {
         await wait('document.querySelector(".public-hero__image").naturalWidth > 0 && !!document.querySelector(".public-hero__numbers")')
         assert.equal(await evaluate('document.querySelectorAll(".public-stats dd").length'), 4)
         assert.equal(await evaluate('[...document.querySelectorAll(".public-brand img")].every(img => img.complete && img.naturalWidth > 0)'), true)
+        assert.equal(await evaluate('document.querySelectorAll(".landing-feature").length'), 5)
+        assert.equal(await evaluate('document.querySelectorAll(".landing-step").length'), 3)
+        assert.equal(await evaluate('document.querySelectorAll("h1").length'), 1)
+        assert.equal(await evaluate('document.querySelector(".public-hero__actions a:last-child").getAttribute("href")'), '/register')
+        const stats = (await apiGet('/api/public/statistics')).body.data
+        const displayedStats = await evaluate('[...document.querySelectorAll(".public-stats dd")].map(el => el.textContent.replace(/\\D/g,""))')
+        assert.deepEqual(displayedStats, ['etudiants_inscrits','clubs_actifs','evenements_publies','evenements_organises'].map(key => String(stats[key])))
+        const realClubs = (await apiGet('/api/public/clubs?per_page=4')).body.data
+        const displayedClubs = await evaluate('[...document.querySelectorAll("#clubs .public-club-card h3")].map(el => el.textContent)')
+        assert.deepEqual(displayedClubs, realClubs.map(club => club.nom))
+        const realEvents = (await apiGet('/api/public/events?per_page=3')).body.data
+        const displayedEvents = await evaluate('[...document.querySelectorAll("#evenements .public-event-card")].map(el => ({title:el.querySelector("h3").textContent,creator:el.querySelector(".public-event-author p").textContent.replace(/^Créé par /,""),role:el.querySelector(".public-event-author > div > span").textContent,club:el.querySelector(".public-tag").textContent}))')
+        assert.deepEqual(displayedEvents, realEvents.map(event => ({title:event.titre,creator:event.createur.nom_complet,role:event.createur.role_libelle,club:event.club?.nom || 'Événement universitaire'})))
+        const coverCount = realEvents.filter(event => event.images?.[0]?.url).length
+        if (coverCount) {
+          await evaluate('document.querySelector("#evenements").scrollIntoView({behavior:"instant",block:"start"})')
+          await wait('[...document.querySelectorAll("#evenements .public-event-visual img")].every(img => img.complete && img.naturalWidth > 0)')
+          assert.equal(await evaluate('document.querySelectorAll("#evenements .public-event-visual img").length'), coverCount)
+          await evaluate('window.scrollTo({top:0,behavior:"instant"})')
+        }
+        const hero = await evaluate('({src:document.querySelector(".public-hero__image").currentSrc,alt:document.querySelector(".public-hero__image").alt,priority:document.querySelector(".public-hero__image").fetchPriority})')
+        assert.match(hero.src, /campus-hero-(640|1000)\.webp$/)
+        assert.match(hero.alt, /campus universitaire/)
+        assert.equal(hero.priority, 'high')
+        const contacts = await evaluate('[...document.querySelectorAll(".public-footer__social a")].map(el => ({href:el.href,target:el.target,rel:el.rel}))')
+        for (const href of ['https://www.linkedin.com/in/edu-link-321526453/','https://www.facebook.com/profile.php?id=61596809623672']) {
+          const contact = contacts.find(item => item.href === href)
+          assert(contact)
+          assert.equal(contact.target, '_blank')
+          assert.match(contact.rel, /noopener/)
+          assert.match(contact.rel, /noreferrer/)
+        }
         if (width < 941) {
           await evaluate('(() => { const menu = document.querySelector(".public-menu-toggle"); menu.focus(); menu.click() })()')
           await wait('document.querySelector("#public-mobile-nav").hidden === false')
@@ -221,6 +253,10 @@ try {
   if (process.env.QA_EMPTY_PUBLIC_URL) {
     await send('Page.navigate', { url: process.env.QA_EMPTY_PUBLIC_URL })
     await wait('document.querySelector("#evenements .public-state")?.textContent.includes("Le prochain rendez-vous se prépare")')
+    await wait('document.querySelector("#clubs .public-state")?.textContent.includes("Les clubs arrivent bientôt")')
+    await wait('!document.querySelector(".public-stat__loading") && document.querySelectorAll(".public-stats dd").length === 4')
+    assert.equal(await evaluate('document.querySelectorAll(".public-event-card, .public-club-card").length'), 0)
+    assert.deepEqual(await evaluate('[...document.querySelectorAll(".public-stats dd")].map(el => el.textContent.trim())'), ['0','0','0','0'])
   }
   if (process.env.QA_PUBLIC_ONLY === '1') {
     await send('Emulation.setDeviceMetricsOverride', {width:1440,height:970,deviceScaleFactor:1,mobile:false})
@@ -233,13 +269,24 @@ try {
     await evaluate('document.querySelector("form").requestSubmit()')
     await wait('location.pathname === ' + JSON.stringify(eventPath) + ' && !!document.querySelector(".detail-hero")')
     for (const role of ['etudiant','organisateur','administrateur']) {
+      await send('Page.navigate', { url: 'about:blank' })
+      await pause(150)
       await loginWithSession(role)
       await visitReady(eventPath, '.detail-hero')
+      await send('Emulation.setEmulatedMedia', { features: [{ name: 'prefers-reduced-motion', value: 'no-preference' }] })
+      await visitReady('/', '.landing-page')
+      const dashboard = {etudiant:'/dashboard/etudiant',organisateur:'/dashboard/organisateur',administrateur:'/dashboard/admin'}[role]
+      await wait('document.querySelector(".public-hero__actions a:last-child")?.getAttribute("href") === ' + JSON.stringify(dashboard))
+      assert.equal(await evaluate('document.querySelector(".public-cta a").getAttribute("href")'), dashboard)
+      assert.equal(await evaluate('getComputedStyle(document.querySelector(".public-hero__media")).animationName'), 'public-enter')
+      await send('Emulation.setEmulatedMedia', { features: [{ name: 'prefers-reduced-motion', value: 'reduce' }] })
     }
     assert.deepEqual(errors, [])
     console.log(JSON.stringify({ publicPages: publicPaths.length, widths: publicWidths.map(([width]) => width),
       roles: 3, guestRedirects: true, returnedToEvent: true, emptySearch: true, loading: true, retry: true,
-      emptyAgenda: Boolean(process.env.QA_EMPTY_PUBLIC_URL), exceptions: errors, screenshots: artifacts }))
+      signedInLanding: true,
+      realData: true, eventCovers: true, creatorRoles: true, officialContacts: true, featureCards: 5, emptyAgenda: Boolean(process.env.QA_EMPTY_PUBLIC_URL),
+      exceptions: errors, screenshots: artifacts }))
     await send('Browser.close')
   } else {
   await send('Emulation.setDeviceMetricsOverride', { width: 1440, height: 970, deviceScaleFactor: 1, mobile: false })
@@ -254,31 +301,6 @@ try {
   await button('Tout marquer comme lu')
   await wait('[...document.querySelectorAll(".data-table .badge")].every(el=>el.textContent==="Lue")')
   assert.equal((await apiGet('/api/notifications')).body.unread_count, 0)
-  await visitReady('/materiel/' + fixture.material_id, '.detail-hero, .card--padded')
-  const reserved = (await apiGet('/api/reservations')).body.data.some(item => item.id_materiel === fixture.material_id && item.statut === 'confirmee')
-  if (!reserved) {
-  await button('Choisir une période et réserver')
-  await wait('!!document.querySelector(".modal form")')
-  const start = new Date(Date.now() + 5 * 86400000)
-  const end = new Date(start.getTime() + 2 * 3600000)
-  await fillLabel('Début', start.toISOString().slice(0,16))
-  await fillLabel('Fin', end.toISOString().slice(0,16))
-  await fillLabel('Quantité', '1')
-  await evaluate('document.querySelector(".modal form").requestSubmit()')
-  await wait('!document.querySelector(".modal")')
-  assert.equal((await apiGet('/api/reservation-requests')).body.data[0].statut, 'en_attente')
-  await visitReady('/reservations', '.data-table')
-  await login('administrateur')
-  await visitReady('/admin/reservations', '.data-table')
-  await button('Accepter')
-  await wait('!!document.querySelector(".modal")')
-  await evaluate('[...document.querySelectorAll(".modal button")].find(el => el.textContent.trim() === "Accepter").click()')
-  await wait('!document.querySelector(".modal")')
-  assert.equal((await apiGet('/api/reservation-requests')).body.data[0].statut, 'acceptee')
-  await login('etudiant')
-  assert.equal((await apiGet('/api/reservations')).body.data[0].statut, 'confirmee')
-  }
-  await visitReady('/reservations', '.data-table')
   await visitReady('/messages', '.messaging-layout')
   await wait('document.querySelectorAll(".conversation-item").length > 0')
   const directory = (await apiGet('/api/messages/contacts?per_page=20')).body.data
@@ -322,13 +344,6 @@ try {
   const events = (await apiGet('/api/events?mine=1&q=' + encodeURIComponent(eventTitle))).body
   assert.equal(events.data.length, 1)
   await login('administrateur')
-  await visitReady('/materiel', '.event-card')
-  await button('Modifier')
-  await wait('!!document.querySelector(".modal form")')
-  await fillLabel('Quantité totale', '4')
-  await evaluate('document.querySelector(".modal form").requestSubmit()')
-  await wait('!document.querySelector(".modal")')
-  assert.equal((await apiGet('/api/equipment/' + fixture.material_id)).body.data.quantite_totale, 4)
   const checks = []
   for (const [width,height] of [[1440,970],[768,1024],[390,844],[320,770]]) {
     await send('Emulation.setDeviceMetricsOverride',{width,height,deviceScaleFactor:1,mobile:width<500})
@@ -338,10 +353,8 @@ try {
         ['/dashboard/' + dashboard,'.operations-dashboard'],
         ['/evenements','.event-card'],
         ['/evenements/' + fixture.event_id,'.detail-hero'],
-        ['/materiel','.event-card'],
-        ['/reservations','.pagination'],
         ['/notifications','.pagination'],
-        ...(role === 'administrateur' ? [['/admin/utilisateurs','.data-table'],['/admin/reservations','.data-table'],['/admin/responsables','.designation-layout']] : [['/messages','.messaging-layout']]),
+        ...(role === 'administrateur' ? [['/admin/utilisateurs','.data-table'],['/admin/filieres','.data-table'],['/admin/responsables','.designation-layout']] : [['/messages','.messaging-layout']]),
         ...(role === 'etudiant' ? [['/inscriptions','.data-table'],['/participations','.pagination']] : []),
         ...(role === 'etudiant' ? [['/adhesions','.pagination'],['/clubs/' + fixture.club_id, '.member-list'],['/clubs/' + fixture.club_id + '/requests', '.pagination']] : []),
         ...(role === 'etudiant' ? [] : [['/evenements/' + fixture.past_event_id + '/participants','.data-table']]),
@@ -351,12 +364,14 @@ try {
         checks.push(width+' '+role+' '+path)
         if ((width===1440 || width===390) && path.startsWith('/dashboard/')) await capture('dashboard-'+role+'-'+width)
       }
+      if (role !== 'etudiant') {
       await evaluate('document.querySelector(".notification-center__toggle").click()')
       await wait('!!document.querySelector(".notification-panel")')
       assert.equal(await evaluate('document.documentElement.scrollWidth<=innerWidth+1'),true,'Notification popover overflow')
       await send('Input.dispatchKeyEvent',{type:'keyDown',key:'Escape',code:'Escape'})
       await wait('!document.querySelector(".notification-panel")')
-      if(width<1025){
+      }
+      if(width<1025 && role !== 'etudiant'){
         await evaluate('document.querySelector(".navbar__menu").click()')
         await wait('!!document.querySelector(".sidebar.is-open") && document.querySelector(".sidebar").getBoundingClientRect().left>=-1')
         assert.equal(await evaluate('getComputedStyle(document.querySelector(".sidebar")).backgroundColor'),'rgb(10, 28, 58)')
@@ -366,7 +381,7 @@ try {
     }
   }
   assert.deepEqual(errors,[])
-  console.log(JSON.stringify({ realApi:true, schema:'isolated browser database', pagesChecked:checks.length, eventCreation:true, registration:true, attendance:true, reservation:true, inventoryEdit:true, messaging:true, notifications:true, roles:3, widths:[1440,768,390,320], exceptions:errors, screenshots:artifacts }))
+  console.log(JSON.stringify({ realApi:true, schema:'isolated browser database', pagesChecked:checks.length, eventCreation:true, registration:true, attendance:true, removedEquipment:true, messaging:true, notifications:true, roles:3, widths:[1440,768,390,320], exceptions:errors, screenshots:artifacts }))
 
   console.log('Screenshots: ' + artifacts)
   await send('Browser.close')
@@ -375,5 +390,8 @@ try {
   ws?.close()
   chrome.kill()
   await pause(500)
-  await rm(profile, { recursive: true, force: true, maxRetries: 3 }).catch(() => {})
+  const resolvedProfile = resolve(profile)
+  assert.equal(dirname(resolvedProfile), resolve(tmpdir()))
+  assert(basename(resolvedProfile).startsWith('edulink-ui-'))
+  await rm(resolvedProfile, { recursive: true, force: true, maxRetries: 3 }).catch(() => {})
 }

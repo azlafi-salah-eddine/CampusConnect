@@ -258,8 +258,7 @@ export default function ClubDetailsPage() {
                       {membre.est_responsable ? <Badge tone="blue">Responsable</Badge> : null}
                     </p>
                     <p className="member-item__meta">
-                      {membre.CNE} · {membre.filiere || 'Filière non renseignée'}
-                      {membre.niveau ? ` · ${membre.niveau}` : ''}
+                      {membre.filiere || 'Filière non renseignée'}
                     </p>
                   </div>
                 </div>
@@ -290,7 +289,7 @@ export default function ClubDetailsPage() {
                     <div className="profile-inline__body">
                       <p className="profile-inline__name">{club.responsable.nom_complet}</p>
                       <p className="profile-inline__meta">
-                        {[club.responsable.CNE, club.responsable.email].filter(Boolean).join(' · ')}
+                        {[club.responsable.email].filter(Boolean).join(' · ')}
                       </p>
                     </div>
                   </div>
@@ -343,7 +342,6 @@ export default function ClubDetailsPage() {
                             {demande.etudiant?.nom_complet}
                           </p>
                           <p className="activity-item__meta">
-                            <span>{demande.etudiant?.CNE}</span>
                             <span className="activity-item__dot" aria-hidden="true" />
                             <span>{formatDateTime(demande.date_demande)}</span>
                           </p>

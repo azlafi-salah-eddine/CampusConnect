@@ -115,7 +115,7 @@ class DesignationTest extends TestCase
         $this->getJson("/api/clubs/{$club->id_club}")
             ->assertOk()
             ->assertJsonPath('data.club.responsable.id_utilisateur', $responsable->id_utilisateur)
-            ->assertJsonPath('data.membres.0.CNE', $responsable->etudiant->CNE);
+            ->assertJsonMissingPath('data.membres.0.CNE');
     }
 
     public function test_stale_club_and_designation_models_are_rechecked_before_writes(): void

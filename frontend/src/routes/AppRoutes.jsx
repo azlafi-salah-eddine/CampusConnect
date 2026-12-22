@@ -21,19 +21,18 @@ import NotFoundPage from '../pages/NotFoundPage'
 import OrganizerDashboard from '../pages/organizer/OrganizerDashboard'
 import ProfilePage from '../pages/profile/ProfilePage'
 import StudentDashboard from '../pages/student/StudentDashboard'
+const FilieresPage = lazyPage(() => import('../pages/admin/FilieresPage'))
+const OrganizerRequestsPage = lazyPage(() => import('../pages/admin/OrganizerRequestsPage'))
 const EventsPage = lazyPage(() => import('../pages/events/EventsPage'))
 const EventDetailsPage = lazyPage(() => import('../pages/events/EventDetailsPage'))
 const ParticipantsPage = lazyPage(() => import('../pages/events/ParticipantsPage'))
 const RegistrationsPage = lazyPage(() => import('../pages/events/RegistrationsPage'))
 const ParticipationHistoryPage = lazyPage(() => import('../pages/events/ParticipationHistoryPage'))
-const EquipmentPage = lazyPage(() => import('../pages/equipment/EquipmentPage'))
-const EquipmentDetailsPage = lazyPage(() => import('../pages/equipment/EquipmentDetailsPage'))
-const ReservationsPage = lazyPage(() => import('../pages/equipment/ReservationsPage'))
-const ReservationRequestsPage = lazyPage(() => import('../pages/admin/ReservationRequestsPage'))
 const NotificationsPage = lazyPage(() => import('../pages/notifications/NotificationsPage'))
 const MessagesPage = lazyPage(() => import('../pages/messages/MessagesPage'))
 const LandingPage = lazyPage(() => import('../pages/public/LandingPage'))
 const PublicCatalogPage = lazyPage(() => import('../pages/public/PublicCatalogPage'))
+const SharedHistoryPage = lazyPage(() => import('../pages/public/SharedHistoryPage'))
 import { dashboardPath } from '../utils/constants'
 import ProtectedRoute from './ProtectedRoute'
 
@@ -74,6 +73,7 @@ export default function AppRoutes() {
     <Routes>
       <Route element={<PublicLayout />}>
         <Route path="/" element={<LandingPage />} />
+        <Route path="/historique-partage/:token" element={<SharedHistoryPage />} />
       </Route>
       <Route element={<CatalogLayout />}>
         <Route path="/clubs" element={<CatalogPage SignedInPage={ClubsPage} kind="clubs" />} />
@@ -94,9 +94,6 @@ export default function AppRoutes() {
           <Route path="/dashboard" element={<DashboardRedirect />} />
           <Route path="/profile" element={<ProfilePage />} />
           <Route path="/evenements/:eventId/participants" element={<ParticipantsPage />} />
-          <Route path="/materiel" element={<EquipmentPage />} />
-          <Route path="/materiel/:materialId" element={<EquipmentDetailsPage />} />
-          <Route path="/reservations" element={<ReservationsPage />} />
           <Route path="/notifications" element={<NotificationsPage />} />
 
           <Route element={<ProtectedRoute roles={['etudiant', 'organisateur']} />}>
@@ -120,10 +117,11 @@ export default function AppRoutes() {
 
           <Route element={<ProtectedRoute roles={['administrateur']} />}>
             <Route path="/dashboard/admin" element={<AdminDashboard />} />
+            <Route path="/admin/filieres" element={<FilieresPage />} />
             <Route path="/admin/utilisateurs" element={<UserManagementPage />} />
+            <Route path="/admin/organisateurs" element={<OrganizerRequestsPage />} />
             <Route path="/admin/clubs" element={<ClubManagementPage />} />
             <Route path="/admin/responsables" element={<ResponsibleDesignationPage />} />
-            <Route path="/admin/reservations" element={<ReservationRequestsPage />} />
           </Route>
         </Route>
       </Route>

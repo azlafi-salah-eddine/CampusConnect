@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -21,6 +22,11 @@ class Notification extends Model
     protected function casts(): array
     {
         return ['statut_lecture' => 'boolean', 'date_creation' => 'datetime', 'date_envoi' => 'datetime'];
+    }
+
+    public function scopeInMvp(Builder $query): Builder
+    {
+        return $query->whereNull('id_reservation')->where('type_notification', '!=', 'decision_reservation');
     }
 
     public function destinataire(): BelongsTo

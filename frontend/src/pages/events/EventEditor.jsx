@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import Alert from '../../components/Alert'
 import Button from '../../components/Button'
 import Input from '../../components/Input'
@@ -9,6 +9,17 @@ import useAuth from '../../hooks/useAuth'
 import api from '../../services/api'
 import { EVENT_STATUSES, notifyRefresh } from '../../utils/operations'
 import { toDateTimeInput, toIsoDateTime } from '../../utils/format'
+import { eventFormData, validateEventImages } from '../../utils/eventImages'
+
+function ImageFilePreview({ file }) {
+  const image = useRef(null)
+  useEffect(() => {
+    const url = URL.createObjectURL(file)
+    image.current.src = url
+    return () => URL.revokeObjectURL(url)
+  }, [file])
+  return <img ref={image} alt={'Aperçu de ' + file.name} />
+}
 
 export default function EventEditor({ event, onClose, onSaved }) {
   const { user } = useAuth()
@@ -23,17 +34,25 @@ export default function EventEditor({ event, onClose, onSaved }) {
   const [saving, setSaving] = useState(false)
   const [error, setError] = useState('')
   const [errors, setErrors] = useState({})
+  const [files, setFiles] = useState([])
+  const [removed, setRemoved] = useState([])
+  const [fileError, setFileError] = useState('')
+  const existingImages = event?.images || []
   const update = (key, value) => setForm((current) => ({ ...current, [key]: value }))
   const submit = async (submitEvent) => {
     submitEvent.preventDefault()
+    const invalid = validateEventImages(files, existingImages.length - removed.length)
+    setFileError(invalid)
+    if (invalid) return
     setSaving(true)
     setError('')
     setErrors({})
     try {
       const payload = { ...form, id_club: form.id_club ? Number(form.id_club) : null,
         capacite_maximale: Number(form.capacite_maximale), date_limite_inscription: toIsoDateTime(form.date_limite_inscription) }
-      if (event) await api.put('/api/events/' + event.id_evenement, payload)
-      else await api.post('/api/events', payload)
+      const data = eventFormData(payload, files, removed)
+      if (event) await api.post('/api/events/' + event.id_evenement, data)
+      else await api.post('/api/events', data)
       notifyRefresh()
       await onSaved()
     } catch (err) {
@@ -63,6 +82,31 @@ export default function EventEditor({ event, onClose, onSaved }) {
           <Input label="Clôture des inscriptions" type="datetime-local" hint="Par défaut, les inscriptions ferment au début de l’événement." {...field('date_limite_inscription')} />
           <Select label="Statut" required value={form.statut} onChange={(e) => update('statut', e.target.value)} options={event ? EVENT_STATUSES : EVENT_STATUSES.slice(0, 2)} />
         </div>
+        <fieldset className="event-image-picker" disabled={saving}>
+          <legend className="field__label">Images de l’événement</legend>
+          <p className="field__hint">6 images au total · JPG, PNG ou WEBP · 2 Mo par image · 6 Mo par envoi. Pour remplacer une image, retirez-la puis ajoutez la nouvelle.</p>
+          {existingImages.length > 0 && <div className="event-image-picker__grid">
+            {existingImages.map((image, index) => <label key={image.id} className={removed.includes(image.id) ? 'is-removed' : ''}>
+              <img src={image.url} alt={'Image existante ' + (index + 1)} />
+              <span><input type="checkbox" checked={removed.includes(image.id)} onChange={(e) => setRemoved((current) => e.target.checked ? [...current, image.id] : current.filter((id) => id !== image.id))} /> Retirer l’image {index + 1}</span>
+            </label>)}
+          </div>}
+          <Input label="Ajouter des images" type="file" name="images" accept="image/jpeg,image/png,image/webp" multiple onChange={(e) => {
+            const next = [...files, ...Array.from(e.target.files || [])]
+            const invalid = validateEventImages(next, existingImages.length - removed.length)
+            setFileError(invalid)
+            if (!invalid) setFiles(next)
+            e.target.value = ''
+          }} />
+          {files.length > 0 && <div className="event-image-picker__grid">
+            {files.map((file, index) => <div key={file.name + '-' + index}>
+              <ImageFilePreview file={file} />
+              <Button size="sm" variant="secondary" onClick={() => setFiles((current) => current.filter((_, position) => position !== index))}>Retirer {file.name}</Button>
+            </div>)}
+          </div>}
+          {fileError && <p className="field__error" role="alert">{fileError}</p>}
+          {Object.entries(errors).filter(([key]) => key.startsWith('images') || key.startsWith('remove_images')).map(([key, messages]) => <p key={key} className="field__error" role="alert">{messages[0]}</p>)}
+        </fieldset>
         <div className="form-actions">
           <Button variant="secondary" onClick={onClose} disabled={saving}>Fermer</Button>
           <Button type="submit" loading={saving} icon="check">Enregistrer</Button>

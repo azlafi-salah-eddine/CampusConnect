@@ -39,6 +39,7 @@ class User extends Authenticatable
 
     protected $hidden = [
         'mot_de_passe',
+        'telephone',
     ];
 
     protected function casts(): array

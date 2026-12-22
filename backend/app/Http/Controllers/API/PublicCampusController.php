@@ -107,8 +107,8 @@ class PublicCampusController extends Controller
     {
         return $this->visibleEvents()->where('statut', 'publie')
             ->select(['id_evenement', 'titre', 'description', 'date_debut', 'date_fin', 'heure_debut',
-                'heure_fin', 'lieu', 'statut', 'id_club', 'date_limite_inscription', 'capacite_maximale'])
-            ->with(['club:id_club,nom'])
+                'heure_fin', 'lieu', 'statut', 'id_club', 'id_createur', 'images', 'date_limite_inscription', 'capacite_maximale'])
+            ->with(['club:id_club,nom', 'createur.etudiant', 'createur.organisateur'])
             ->withCount(['inscriptions' => fn (Builder $query) => $query->where('statut_inscription', 'confirmee')]);
     }
 

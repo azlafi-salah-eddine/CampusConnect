@@ -10,9 +10,8 @@ class NotificationResource extends JsonResource
     public function toArray(Request $request): array
     {
         $url = match (true) {
+            $this->type_notification === 'demande_organisateur' => '/admin/organisateurs',
             $this->id_evenement !== null => '/evenements/'.$this->id_evenement,
-            $this->id_reservation !== null => '/reservations',
-            $this->type_notification === 'decision_reservation' => '/reservations',
             $this->id_adhesion !== null => '/adhesions',
             $this->id_message !== null => '/messages?contact='.($this->message?->id_expediteur ?? ''),
             default => null,

@@ -7,7 +7,7 @@ export const OPERATION_STATUSES = {
   confirmee: ['Confirmée', 'cyan'], desinscrite: ['Désinscrite', 'muted'], annulee_evenement: ['Événement annulé', 'coral'],
   en_attente: ['En attente', 'coral'], present: ['Présent', 'cyan'], absent: ['Absent', 'navy'],
   acceptee: ['Acceptée', 'cyan'],
-  disponible: ['Disponible', 'cyan'], maintenance: ['Maintenance', 'coral'], hors_service: ['Hors service', 'muted'],
+  quitte: ['Club quitté', 'muted'],
   refusee: ['Refusée', 'coral'], annulee: ['Annulée', 'muted'],
 }
 export const operationStatus = (status) => {

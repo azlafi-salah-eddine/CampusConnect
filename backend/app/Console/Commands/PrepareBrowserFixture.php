@@ -7,8 +7,8 @@ use App\Models\Administrateur;
 use App\Models\Club;
 use App\Models\DesignationResponsable;
 use App\Models\Evenement;
+use App\Models\Filiere;
 use App\Models\Inscription;
-use App\Models\Materiel;
 use App\Models\Organisateur;
 use App\Models\User;
 use Illuminate\Console\Attributes\Description;
@@ -35,7 +35,7 @@ class PrepareBrowserFixture extends Command
         $prefix = Str::lower(Str::random(8));
         $users = [];
         foreach (['administrateur', 'organisateur', 'etudiant'] as $role) {
-            $user = User::factory()->create(['role' => $role, 'email' => $prefix.'.'.$role.'@example.invalid', 'mot_de_passe' => $password]);
+            $user = User::factory()->create(['role' => $role, 'email' => $prefix.'.'.$role.($role === 'etudiant' ? '@usms.ac.ma' : '@example.invalid'), 'mot_de_passe' => $password]);
             if ($role === 'administrateur') {
                 Administrateur::create(['id_utilisateur' => $user->getKey(), 'niveau_acces' => 'standard']);
             }
@@ -51,10 +51,11 @@ class PrepareBrowserFixture extends Command
         $past = Evenement::factory()->create(['titre' => 'Atelier participation QA', 'id_createur' => $users['organisateur']->getKey(), 'date_debut' => now()->subDay()->toDateString(), 'date_fin' => now()->subDay()->toDateString()]);
         $participant = User::factory()->create();
         $registration = Inscription::factory()->create(['id_evenement' => $past->getKey(), 'id_etudiant' => $participant->getKey()]);
-        $material = Materiel::factory()->create(['nom' => 'Projecteur QA', 'quantite_totale' => 3]);
+        $filiere = Filiere::factory()->create(['nom' => 'Informatique QA']);
+        $users['etudiant']->etudiant->update(['id_filiere' => $filiere->getKey()]);
         $result = [
             'users' => collect($users)->map(fn (User $user) => ['id' => $user->getKey(), 'email' => $user->email, 'password' => $password])->all(),
-            'event_id' => $event->getKey(), 'past_event_id' => $past->getKey(), 'registration_id' => $registration->getKey(), 'material_id' => $material->getKey(), 'club_id' => $club->getKey(),
+            'event_id' => $event->getKey(), 'past_event_id' => $past->getKey(), 'registration_id' => $registration->getKey(), 'filiere_id' => $filiere->getKey(), 'club_id' => $club->getKey(),
         ];
         file_put_contents((string) $this->argument('output'), json_encode($result, JSON_PRETTY_PRINT));
         $this->info('Préconditions navigateur préparées dans la base isolée. Identifiants conservés dans le fichier demandé.');

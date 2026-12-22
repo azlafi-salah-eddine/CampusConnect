@@ -78,7 +78,7 @@ try {
   const profiles = {
     administrateur: { niveau_acces: 'Complet' },
     organisateur: { fonction: 'Chargée de la vie associative', organisme: 'Université Sultan Moulay Slimane' },
-    etudiant: { CNE: 'N123456789', filiere: 'Sciences informatiques', niveau: 'Master 1', departement: 'Informatique' },
+    etudiant: { filiere: 'Sciences informatiques' },
   }
   const labels = { administrateur: 'Administrateur', organisateur: 'Organisateur', etudiant: 'Étudiant' }
   const person = (role, id, prenom = 'Nadia', nom = 'El Mansouri') => ({

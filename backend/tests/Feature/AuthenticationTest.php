@@ -2,7 +2,9 @@
 
 namespace Tests\Feature;
 
+use App\Mail\RegistrationVerificationCode;
 use App\Models\Administrateur;
+use App\Models\Filiere;
 use App\Models\User;
 use Illuminate\Foundation\Testing\DatabaseTransactions;
 use Illuminate\Support\Facades\Hash;
@@ -32,8 +34,7 @@ class AuthenticationTest extends TestCase
             'email' => 'yassine.alaoui@usms.ac.ma',
             'CNE' => 'CNE-REG-0001',
             'telephone' => '0612345678',
-            'filiere' => 'Génie informatique',
-            'niveau' => '3ème année',
+            'id_filiere' => Filiere::firstOrCreate(['nom' => 'Génie informatique'], ['active' => true])->getKey(),
             'departement' => 'Informatique',
             'password' => 'Password@123',
             'password_confirmation' => 'Password@123',
@@ -47,19 +48,35 @@ class AuthenticationTest extends TestCase
         $this->assertArrayNotHasKey('user', $response->json('data'));
         $this->assertGuest('web');
 
+        // Aucun compte réel n'est créé avant la vérification de l'adresse.
+        $this->assertDatabaseMissing('UTILISATEUR', ['email' => 'yassine.alaoui@usms.ac.ma']);
+        $this->assertDatabaseHas('PENDING_REGISTRATION', [
+            'email' => 'yassine.alaoui@usms.ac.ma',
+            'role' => 'etudiant',
+        ]);
+
+        $code = RegistrationVerificationCode::class;
+        $mail = Mail::sent($code)->last();
+
+        $this->stateful()->postJson('/api/auth/verify-email', [
+            'email' => 'yassine.alaoui@usms.ac.ma',
+            'code' => $mail->code,
+        ])->assertOk()->assertJsonPath('data.account_created', true);
+
         $this->assertDatabaseHas('UTILISATEUR', [
             'email' => 'yassine.alaoui@usms.ac.ma',
             'role' => 'etudiant',
         ]);
-        $this->assertDatabaseHas('ETUDIANT', ['CNE' => 'CNE-REG-0001']);
         $user = User::query()->where('email', 'yassine.alaoui@usms.ac.ma')->firstOrFail();
+        $this->assertNull($user->etudiant->getRawOriginal('CNE'));
         $this->assertSame(0, Administrateur::where('id_utilisateur', $user->id_utilisateur)->count());
         $this->assertTrue(Hash::check('Password@123', $user->mot_de_passe));
         $this->assertNotSame('Password@123', $user->mot_de_passe);
     }
 
-    public function test_l_inscription_refuse_un_email_et_un_cne_deja_utilises(): void
+    public function test_l_inscription_refuse_un_email_utilise_et_ignore_un_ancien_cne(): void
     {
+        Mail::fake();
         $etudiant = $this->createEtudiant(['email' => 'doublon@usms.ac.ma']);
 
         $this->stateful()->postJson('/api/auth/register', [
@@ -67,8 +84,7 @@ class AuthenticationTest extends TestCase
             'prenom' => 'Doublon',
             'email' => 'doublon@usms.ac.ma',
             'CNE' => 'CNE-DOUBLON-1',
-            'filiere' => 'Génie informatique',
-            'niveau' => '1ère année',
+            'id_filiere' => Filiere::firstOrCreate(['nom' => 'Génie informatique'], ['active' => true])->getKey(),
             'departement' => 'Informatique',
             'password' => 'Password@123',
             'password_confirmation' => 'Password@123',
@@ -79,12 +95,20 @@ class AuthenticationTest extends TestCase
             'prenom' => 'Doublon',
             'email' => 'autre.email@usms.ac.ma',
             'CNE' => $etudiant->etudiant->CNE,
-            'filiere' => 'Génie informatique',
-            'niveau' => '1ère année',
+            'id_filiere' => Filiere::firstOrCreate(['nom' => 'Génie informatique'], ['active' => true])->getKey(),
             'departement' => 'Informatique',
             'password' => 'Password@123',
             'password_confirmation' => 'Password@123',
-        ])->assertStatus(422)->assertJsonValidationErrors(['CNE']);
+        ])->assertCreated();
+
+        $this->assertDatabaseMissing('UTILISATEUR', ['email' => 'autre.email@usms.ac.ma']);
+        $mail = Mail::sent(RegistrationVerificationCode::class)->last();
+        $this->stateful()->postJson('/api/auth/verify-email', [
+            'email' => 'autre.email@usms.ac.ma',
+            'code' => $mail->code,
+        ])->assertOk();
+
+        $this->assertNull(User::where('email', 'autre.email@usms.ac.ma')->firstOrFail()->etudiant->getRawOriginal('CNE'));
     }
 
     public function test_connexion_avec_un_mauvais_mot_de_passe_est_refusee(): void
@@ -174,7 +198,8 @@ class AuthenticationTest extends TestCase
             ->assertOk()
             ->assertJsonStructure([
                 'data' => ['stats' => ['utilisateurs', 'etudiants', 'clubs', 'demandes_en_attente']],
-            ]);
+            ])
+            ->assertJsonPath('data.stats.demandes_organisateurs_en_attente', 0);
     }
 
     public function test_un_etudiant_peut_modifier_son_profil_sans_changer_de_role(): void
@@ -190,8 +215,7 @@ class AuthenticationTest extends TestCase
             'email' => $etudiant->email,
             'telephone' => '0699999999',
             'CNE' => $etudiant->etudiant->CNE,
-            'filiere' => 'Génie logiciel',
-            'niveau' => '2ème année',
+            'id_filiere' => Filiere::firstOrCreate(['nom' => 'Génie logiciel'], ['active' => true])->getKey(),
             'departement' => 'Informatique',
             'role' => 'administrateur',
         ])->assertOk()->assertJsonPath('data.user.nom', 'NouveauNom');

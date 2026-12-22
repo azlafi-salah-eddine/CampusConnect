@@ -1,4 +1,23 @@
 /* Composants communs des opérations des clubs. */
+.event-cover { position: relative; overflow: hidden; border-radius: var(--radius-sm); }
+.event-cover img { display: block; width: 100%; height: 160px; object-fit: cover; }
+.event-cover__count { position: absolute; right: 8px; bottom: 8px; padding: 3px 8px; border-radius: var(--radius-sm); background: var(--navy); color: white; font-size: 12px; }
+.event-creator { margin-top: 6px; font-size: 12px; color: var(--text-muted); overflow-wrap: anywhere; }
+.event-gallery { padding: 16px; min-width: 0; }
+.event-gallery__main { display: block; text-align: center; background: var(--surface); border-radius: var(--radius-sm); overflow: hidden; }
+.event-gallery__main img { display: block; width: 100%; max-height: 420px; object-fit: contain; }
+.event-gallery__thumbnails { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
+.event-gallery__thumbnails button { padding: 3px; border: 2px solid var(--border); border-radius: var(--radius-sm); background: var(--surface); cursor: pointer; }
+.event-gallery__thumbnails button[aria-pressed="true"] { border-color: var(--blue); }
+.event-gallery__thumbnails img { display: block; width: 64px; height: 48px; object-fit: cover; border-radius: 3px; }
+.event-image-picker { display: grid; gap: 12px; min-width: 0; padding: 16px; border: 1px solid var(--border); border-radius: var(--radius-sm); }
+.event-image-picker__grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 140px), 1fr)); gap: 12px; }
+.event-image-picker__grid > * { display: grid; gap: 8px; min-width: 0; font-size: 12px; overflow-wrap: anywhere; }
+.event-image-picker__grid img { width: 100%; height: 100px; object-fit: cover; border-radius: var(--radius-sm); }
+.event-image-picker__grid .is-removed img { opacity: .35; }
+.history-sharing { display: grid; gap: 12px; }
+.history-sharing .input { min-width: 0; }
+
 .event-grid {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(min(100%, 270px), 1fr));

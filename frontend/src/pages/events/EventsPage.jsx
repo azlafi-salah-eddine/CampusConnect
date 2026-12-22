@@ -1,9 +1,11 @@
+import { eventStatus } from '../../utils/publicCatalog'
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import Alert from '../../components/Alert'
 import Button from '../../components/Button'
 import Card from '../../components/Card'
 import EmptyState from '../../components/EmptyState'
+import EventImages from '../../components/EventImages'
 import Icon from '../../components/Icons'
 import ListToolbar from '../../components/ListToolbar'
 import LoadingSpinner from '../../components/LoadingSpinner'
@@ -34,19 +36,21 @@ export default function EventsPage() {
             <div className="event-grid">
               {list.rows.map((event) => (
                 <article className="event-card" key={event.id_evenement}>
+                  <EventImages event={event} compact />
                   <div className="event-card__top">
                     <span className="event-card__icon"><Icon name="calendar" size={24} /></span>
                     <OperationBadge status={event.statut} />
                   </div>
                   <div>
-                    <p className="event-card__club">{event.club?.nom || 'Événement indépendant'}</p>
+                    {event.club?.nom ? <p className="event-card__club">{event.club.nom}</p> : null}
+                    <p className="event-creator">Créé par {event.createur?.nom_complet || 'un membre du campus'} · {event.createur?.role_libelle || 'Créateur'}</p>
                     <h2 className="event-card__title"><Link to={'/evenements/' + event.id_evenement}>{event.titre}</Link></h2>
                     <p className="event-card__description">{event.description || 'Les détails seront présentés lors de l’événement.'}</p>
                   </div>
                   <div className="event-card__meta">
                     <span><Icon name="calendar" size={15} />{formatDate(event.date_debut)} · {event.heure_debut}</span>
                     <span><Icon name="building" size={15} />{event.lieu}</span>
-                    <span><Icon name="clubs" size={15} />{event.places_disponibles} place(s) disponible(s) sur {event.capacite_maximale}</span>
+                    <span>{eventStatus[event.inscriptions_statut]}</span>
                   </div>
                   <div className="event-card__footer">
                     <Link className="btn btn--primary btn--sm" to={'/evenements/' + event.id_evenement}>Voir l’événement</Link>

@@ -4,12 +4,14 @@ namespace App\Console\Commands;
 
 use App\Models\Administrateur;
 use App\Models\Etudiant;
+use App\Models\Filiere;
 use App\Models\Organisateur;
 use App\Models\User;
 use Illuminate\Console\Command;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Validator;
+use Illuminate\Validation\Rule;
 
 class CreateUserCommand extends Command
 {
@@ -19,11 +21,7 @@ class CreateUserCommand extends Command
         {nom}
         {prenom}
         {--password= : Mot de passe (minimum 8 caractères)}
-        {--telephone=}
-        {--cne= : CNE (obligatoire pour un étudiant)}
-        {--filiere=}
-        {--niveau=}
-        {--departement=}
+        {--filiere= : Identifiant d’une filière active}
         {--fonction=}
         {--organisme=}
         {--niveau-acces=}';
@@ -46,7 +44,6 @@ class CreateUserCommand extends Command
             'nom' => (string) $this->argument('nom'),
             'prenom' => (string) $this->argument('prenom'),
             'email' => (string) $this->argument('email'),
-            'telephone' => $this->option('telephone'),
             'password' => $password,
         ];
 
@@ -54,13 +51,12 @@ class CreateUserCommand extends Command
             'nom' => ['required', 'string', 'max:100'],
             'prenom' => ['required', 'string', 'max:100'],
             'email' => ['required', 'email', 'max:190', 'unique:UTILISATEUR,email'],
-            'telephone' => ['nullable', 'string', 'max:30'],
             'password' => ['required', 'string', 'min:8'],
         ];
 
         if ($role === 'etudiant') {
-            $payload['CNE'] = $this->option('cne');
-            $rules['CNE'] = ['required', 'string', 'max:30', 'unique:ETUDIANT,CNE'];
+            $payload['id_filiere'] = $this->option('filiere');
+            $rules['id_filiere'] = ['required', 'integer', Rule::exists('FILIERE', 'id_filiere')->where('active', true)];
         }
 
         $validator = Validator::make($payload, $rules);
@@ -80,7 +76,6 @@ class CreateUserCommand extends Command
                 'prenom' => $payload['prenom'],
                 'email' => $payload['email'],
                 'mot_de_passe' => Hash::make($payload['password']),
-                'telephone' => $payload['telephone'] ?: null,
                 'date_creation' => now(),
                 'statut' => 'actif',
             ]);
@@ -88,10 +83,7 @@ class CreateUserCommand extends Command
             match ($role) {
                 'etudiant' => Etudiant::create([
                     'id_utilisateur' => $user->id_utilisateur,
-                    'CNE' => $payload['CNE'],
-                    'filiere' => $this->option('filiere'),
-                    'niveau' => $this->option('niveau'),
-                    'departement' => $this->option('departement'),
+                    'id_filiere' => Filiere::forSelection((int) $payload['id_filiere'])->getKey(),
                 ]),
                 'organisateur' => Organisateur::create([
                     'id_utilisateur' => $user->id_utilisateur,

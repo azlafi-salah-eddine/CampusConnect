@@ -1,6 +1,7 @@
 import { Link, useLocation, useParams, useSearchParams } from 'react-router-dom'
 import Icon from '../../components/Icons'
 import Pagination from '../../components/Pagination'
+import EventImages from '../../components/EventImages'
 import { ClubCard, ClubLogo, ContentState, EventCard, EventFacts, EventVisual } from '../../components/public/PublicContent'
 import useApiList from '../../hooks/useApiList'
 import useApiRecord from '../../hooks/useApiRecord'
@@ -71,9 +72,11 @@ function DetailPage({ config, clubs }) {
           </p> : <>
             <p>{item.club ? <Link className="public-text-link" to={'/clubs/' + item.club.id_club}>{item.club.nom}</Link> : 'Événement universitaire'}</p>
             <EventFacts event={item} />
+            <p className="event-creator">Créé par {item.createur?.nom_complet || 'un membre du campus'} · {item.createur?.role_libelle || 'Créateur'}</p>
           </>}
         </div>
       </header>
+      {!clubs && <EventImages event={item} />}
       <div className="public-detail__body">
         <section aria-labelledby="public-description"><h2 id="public-description">Présentation</h2>
           <p>{item.description || 'La présentation sera disponible prochainement.'}</p>

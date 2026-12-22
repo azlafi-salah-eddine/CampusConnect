@@ -2,6 +2,7 @@
 
 namespace App\Http\Requests\Auth;
 
+use App\Models\OrganizerRegistrationRequest;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
 
@@ -24,12 +25,21 @@ class RegisterRequest extends FormRequest
         return [
             'nom' => ['required', 'string', 'max:100'],
             'prenom' => ['required', 'string', 'max:100'],
-            'email' => ['bail', 'required', 'string', 'email', 'max:190', 'regex:/^[^@]+@usms\.ac\.ma$/i', Rule::unique('UTILISATEUR', 'email')],
-            'CNE' => ['required', 'string', 'max:30', Rule::unique('ETUDIANT', 'CNE')],
-            'telephone' => ['nullable', 'string', 'max:30', 'regex:/^[0-9+().\s-]{6,30}$/'],
-            'filiere' => ['required', 'string', 'max:150'],
-            'niveau' => ['required', 'string', 'max:100'],
-            'departement' => ['required', 'string', 'max:150'],
+            'email' => [
+                'bail', 'required', 'string', 'email', 'max:190',
+                'regex:/^[^@]+@usms\.ac\.ma$/i',
+                Rule::unique('UTILISATEUR', 'email'),
+                function (string $attribute, mixed $value, \Closure $fail): void {
+                    $exists = OrganizerRegistrationRequest::query()
+                        ->where('email', strtolower((string) $value))
+                        ->whereIn('statut', [OrganizerRegistrationRequest::STATUS_PENDING, OrganizerRegistrationRequest::STATUS_APPROVED])
+                        ->exists();
+                    if ($exists) {
+                        $fail('Une demande d’inscription est déjà en cours pour cette adresse email.');
+                    }
+                },
+            ],
+            'id_filiere' => ['required', 'integer', Rule::exists('FILIERE', 'id_filiere')->where('active', true)],
             'password' => ['required', 'string', 'min:8', 'confirmed'],
         ];
     }
@@ -43,12 +53,7 @@ class RegisterRequest extends FormRequest
             'email.email' => "L'adresse email n'est pas valide.",
             'email.regex' => 'Veuillez utiliser votre adresse e-mail universitaire se terminant par @usms.ac.ma.',
             'email.unique' => 'Un compte utilise déjà cette adresse email.',
-            'CNE.required' => 'Le CNE est obligatoire.',
-            'CNE.unique' => 'Ce CNE est déjà associé à un compte étudiant.',
-            'telephone.regex' => 'Le numéro de téléphone ne respecte pas le format attendu.',
-            'filiere.required' => 'La filière est obligatoire.',
-            'niveau.required' => 'Le niveau est obligatoire.',
-            'departement.required' => 'Le département est obligatoire.',
+            'id_filiere.required' => 'La filière est obligatoire.',
             'password.required' => 'Le mot de passe est obligatoire.',
             'password.min' => 'Le mot de passe doit contenir au moins 8 caractères.',
             'password.confirmed' => 'La confirmation du mot de passe ne correspond pas.',
@@ -58,7 +63,6 @@ class RegisterRequest extends FormRequest
     public function attributes(): array
     {
         return [
-            'CNE' => 'CNE',
             'password' => 'mot de passe',
         ];
     }

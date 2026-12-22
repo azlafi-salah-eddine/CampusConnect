@@ -18,7 +18,7 @@ class EventController extends Controller
 {
     private function query(ListRequest $request): Builder
     {
-        return Evenement::query()->with(['club.responsableActif', 'createur',
+        return Evenement::query()->with(['club.responsableActif', 'createur.etudiant', 'createur.organisateur',
             'inscriptions' => fn ($q) => $q->where('id_etudiant', $request->user()->getKey())->orderByDesc('id_inscription')->limit(1)])
             ->withCount(['inscriptions' => fn ($q) => $q->where('statut_inscription', 'confirmee')]);
     }
@@ -93,7 +93,7 @@ class EventController extends Controller
 
     private function loadEvent(Evenement $event, int $userId): Evenement
     {
-        return $event->load(['club.responsableActif', 'createur', 'inscriptions' => fn ($q) => $q->where('id_etudiant', $userId)->latest('id_inscription')->limit(1)])
+        return $event->load(['club.responsableActif', 'createur.etudiant', 'createur.organisateur', 'inscriptions' => fn ($q) => $q->where('id_etudiant', $userId)->latest('id_inscription')->limit(1)])
             ->loadCount(['inscriptions' => fn ($q) => $q->where('statut_inscription', 'confirmee')]);
     }
 }

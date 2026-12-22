@@ -1,9 +1,11 @@
+import { eventStatus } from '../../utils/publicCatalog'
 import { useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
 import Alert from '../../components/Alert'
 import Button from '../../components/Button'
 import Card from '../../components/Card'
 import ConfirmationDialog from '../../components/ConfirmationDialog'
+import EventImages from '../../components/EventImages'
 import LoadingSpinner from '../../components/LoadingSpinner'
 import OperationBadge from '../../components/OperationBadge'
 import PageHeader from '../../components/PageHeader'
@@ -36,13 +38,14 @@ export default function EventDetailsPage() {
       <PageHeader eyebrow={event.club?.nom || 'Vie du campus'} title={event.titre}
         actions={event.permissions.gerer ? <Button icon="edit" variant="secondary" onClick={() => setEditing(true)}>Modifier</Button> : null} />
       <Card>
+        <EventImages event={event} />
         <div className="detail-hero">
           <div className="stack">
             <div className="row"><OperationBadge status={event.statut} />{event.mon_inscription ? <OperationBadge status={event.mon_inscription.statut_inscription} /> : null}</div>
             <p className="event-description">{event.description || 'Aucune description supplémentaire.'}</p>
           </div>
           <div className="row">
-            {event.permissions.inscrire && !registered ? <Button icon="plus" disabled={!event.places_disponibles || busy} loading={busy} onClick={() => action('/api/events/' + eventId + '/registrations')}>M’inscrire</Button> : null}
+            {event.permissions.inscrire && !registered ? <Button icon="plus" disabled={busy} loading={busy} onClick={() => action('/api/events/' + eventId + '/registrations')}>M’inscrire</Button> : null}
             {registered && event.permissions.desinscrire ? <Button variant="danger" loading={busy} onClick={() => action('/api/registrations/' + event.mon_inscription.id_inscription + '/cancel')}>Annuler mon inscription</Button> : null}
             {event.permissions.participants ? <Link className="btn btn--primary" to={'/evenements/' + eventId + '/participants'}>Participants et présences</Link> : null}
             {event.permissions.gerer && !['annule', 'termine'].includes(event.statut) ? <Button variant="danger" onClick={() => setCancel(true)}>Annuler l’événement</Button> : null}
@@ -52,10 +55,10 @@ export default function EventDetailsPage() {
           <div className="detail-meta"><p className="detail-meta__label">Début</p><p className="detail-meta__value detail-meta__value--sm">{formatDate(event.date_debut)} · {event.heure_debut}</p></div>
           <div className="detail-meta"><p className="detail-meta__label">Fin</p><p className="detail-meta__value detail-meta__value--sm">{formatDate(event.date_fin)} · {event.heure_fin}</p></div>
           <div className="detail-meta"><p className="detail-meta__label">Lieu</p><p className="detail-meta__value detail-meta__value--sm">{event.lieu}</p></div>
-          <div className="detail-meta"><p className="detail-meta__label">Places disponibles</p><p className="detail-meta__value">{event.places_disponibles} / {event.capacite_maximale}</p></div>
+          <div className="detail-meta"><p className="detail-meta__label">Inscriptions</p><p className="detail-meta__value detail-meta__value--sm">{eventStatus[event.inscriptions_statut]}</p></div>
         </div>
         <div className="card__footer row row--between">
-          <span>Créé par {event.createur?.nom_complet || 'un membre du campus'}</span>
+          <span>Créé par {event.createur?.nom_complet || 'un membre du campus'} · {event.createur?.role_libelle || 'Créateur'}{event.club ? ' · ' + event.club.nom : ''}</span>
           <span>Clôture : {event.date_limite_inscription ? formatDateTime(event.date_limite_inscription) : 'au début de l’événement'}</span>
         </div>
       </Card>

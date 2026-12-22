@@ -14,11 +14,7 @@ class PublicEventResource extends JsonResource
      */
     public function toArray(Request $request): array
     {
-        $registrationStatus = match (true) {
-            ! $this->resource->acceptsRegistrations() => 'fermees',
-            $this->inscriptions_count >= $this->capacite_maximale => 'complet',
-            default => 'ouvertes',
-        };
+        $registrationStatus = $this->resource->registrationStatus();
 
         return [
             'id_evenement' => $this->id_evenement,
@@ -30,6 +26,8 @@ class PublicEventResource extends JsonResource
             'heure_fin' => $this->heure_fin ? substr($this->heure_fin, 0, 5) : null,
             'lieu' => $this->lieu,
             'statut' => $this->statut,
+            'images' => $this->resource->imageResources(),
+            'createur' => $this->resource->creatorSummary(),
             'inscriptions_statut' => $registrationStatus,
             'club' => $this->club ? ['id_club' => $this->club->id_club, 'nom' => $this->club->nom] : null,
         ];

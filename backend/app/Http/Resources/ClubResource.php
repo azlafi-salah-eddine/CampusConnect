@@ -18,7 +18,6 @@ class ClubResource extends JsonResource
                 'id_utilisateur' => $this->responsableActif->etudiant->id_utilisateur,
                 'nom_complet' => $utilisateur?->nom_complet,
                 'email' => $utilisateur?->email,
-                'CNE' => $this->responsableActif->etudiant->CNE,
                 'photo_profil' => $utilisateur?->photo_url,
                 'date_designation' => $this->responsableActif->date_designation?->toIso8601String(),
             ];

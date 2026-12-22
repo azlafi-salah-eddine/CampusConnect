@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Http\Requests\UpdateProfileRequest;
 use App\Http\Resources\UserResource;
 use App\Models\Etudiant;
+use App\Models\Filiere;
 use App\Services\StudentEmailVerificationService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -23,7 +24,7 @@ class ProfileController extends Controller
         return response()->json([
             'data' => [
                 'user' => new UserResource(
-                    $request->user()->load(['etudiant', 'organisateur', 'administrateur'])
+                    $request->user()->load(['etudiant.interests', 'organisateur', 'administrateur'])
                 ),
             ],
         ]);
@@ -57,7 +58,6 @@ class ProfileController extends Controller
                 $user->nom = $data['nom'];
                 $user->prenom = $data['prenom'];
                 $user->email = $data['email'];
-                $user->telephone = $data['telephone'] ?? null;
 
                 if ($newPhoto) {
                     $user->photo_profil = $newPhoto;
@@ -78,10 +78,9 @@ class ProfileController extends Controller
                 if ($user->isEtudiant()) {
                     $etudiant = $user->etudiant ?? new Etudiant(['id_utilisateur' => $user->id_utilisateur]);
 
-                    $etudiant->CNE = $data['CNE'];
-                    $etudiant->filiere = $data['filiere'] ?? null;
-                    $etudiant->niveau = $data['niveau'] ?? null;
-                    $etudiant->departement = $data['departement'] ?? null;
+                    if (array_key_exists('id_filiere', $data)) {
+                        $etudiant->id_filiere = Filiere::forSelection((int) $data['id_filiere'], $etudiant->id_filiere)->getKey();
+                    }
                     $etudiant->id_utilisateur = $user->id_utilisateur;
                     $etudiant->save();
                 }
@@ -131,7 +130,7 @@ class ProfileController extends Controller
             'message' => 'Votre profil a été mis à jour.',
             'data' => [
                 'user' => new UserResource(
-                    $user->fresh()->load(['etudiant', 'organisateur', 'administrateur'])
+                    $user->fresh()->load(['etudiant.interests', 'organisateur', 'administrateur'])
                 ),
             ],
         ]);

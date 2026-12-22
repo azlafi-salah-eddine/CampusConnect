@@ -80,7 +80,13 @@ export default function LoginPage() {
       })
     } catch (error) {
       if (error.code === 'EMAIL_NOT_VERIFIED') {
-        navigate('/verify-email', { state: { email: error.data?.email, message: error.message } })
+        navigate('/verify-email', {
+          state: {
+            email: error.data?.email,
+            role: error.data?.role || 'etudiant',
+            message: error.message,
+          },
+        })
         return
       }
       setErrors(error.errors || {})
@@ -151,8 +157,8 @@ export default function LoginPage() {
       </form>
 
       <div className="auth-card__footer">
-        Nouveau sur EduLink ? <Link to="/register">Créer un compte étudiant</Link>
-        <p><Link to="/verify-email">Vérifier mon adresse universitaire</Link></p>
+        Nouveau sur EduLink ? <Link to="/register">Créer un compte</Link>
+        <p><Link to="/verify-email">Vérifier mon adresse email</Link></p>
         <p><Link to="/">Retour à l’accueil</Link></p>
       </div>
     </AuthLayout>

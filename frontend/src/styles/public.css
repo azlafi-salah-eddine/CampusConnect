@@ -23,7 +23,8 @@
   inset-block-start: 0;
   z-index: 45;
   border-bottom: 1px solid var(--public-line);
-  background: var(--white);
+  background: color-mix(in srgb, var(--white) 96%, transparent);
+  backdrop-filter: blur(14px);
 }
 
 .public-header__inner {
@@ -73,12 +74,12 @@
   font-weight: 750;
   line-height: 1.3;
   text-align: center;
-  transition: background var(--transition), color var(--transition), box-shadow var(--transition);
+  transition: background var(--transition), color var(--transition), box-shadow var(--transition), transform var(--transition);
 }
 .public-button svg, .public-text-link svg { flex: none; transition: transform var(--transition); }
 .public-button:hover svg, .public-text-link:hover svg { transform: translateX(2px); }
-.public-button--primary, .public-button--primary:hover { background: var(--blue); color: #050f21; }
-.public-button--primary:hover { background: #3395ff; box-shadow: 0 6px 18px #0878f928; }
+.public-button--primary, .public-button--primary:hover { background: var(--navy); color: var(--white); }
+.public-button--primary:hover { transform: translateY(-1px); box-shadow: 0 7px 18px color-mix(in srgb, var(--navy) 17%, transparent); }
 .public-button--coral, .public-button--coral:hover { background: var(--coral); color: var(--navy); }
 .public-button--coral:hover { background: #ff9279; }
 .public-button--outline, .public-button--plain { background: var(--white); color: var(--navy); }
@@ -235,16 +236,23 @@
 .public-cta p:not(.public-eyebrow) { max-width: 530px; margin-top: 8px; }
 .public-cta :focus-visible, .public-footer :focus-visible { outline-color: var(--cyan); }
 .public-footer { background: var(--navy); color: var(--text-on-navy-muted); }
-.public-footer__grid { display: grid; grid-template-columns: 1.45fr 1fr 1fr; gap: 24px; padding-block: 38px 28px; }
-.public-footer__grid:has(.public-footer__social) { grid-template-columns: 1.45fr 1fr 1fr 1fr; }
-.public-footer .public-brand img { width: 134px; }
-.public-footer__brand p { max-width: 250px; margin-top: 8px; font-size: 13px; }
-.public-footer h2 { color: var(--white); margin-bottom: 9px; font-size: 14px; font-weight: 750; }
-.public-footer nav { display: grid; align-content: start; gap: 2px; }
-.public-footer a:not(.public-brand) { color: var(--text-on-navy-muted); font-size: 13px; min-height: 28px; display: inline-flex; align-items: center; gap: 4px; width: fit-content; }
+.public-footer__grid { display: grid; grid-template-columns: 1.5fr .85fr .85fr 1fr; gap: 45px; padding-block: 62px 45px; }
+.public-footer__grid:has(.public-footer__social) { grid-template-columns: 1.5fr .85fr .85fr 1fr; }
+.public-footer .public-brand img { width: 164px; }
+.public-footer__brand p { max-width: 280px; margin-top: 18px; font-size: 13px; line-height: 1.9; }
+.public-footer__signature { display: flex; align-items: center; gap: 8px; margin-top: 21px; color: var(--white); font-size: 11px; }
+.public-footer__signature svg { color: var(--cyan); }
+.public-footer h2 { color: var(--white); margin-bottom: 15px; font-size: 13px; font-weight: 750; }
+.public-footer nav { display: grid; align-content: start; gap: 4px; min-width: 0; }
+.public-footer a:not(.public-brand) { color: var(--text-on-navy-muted); font-size: 12px; min-height: 33px; display: inline-flex; align-items: center; gap: 7px; width: fit-content; }
 .public-footer a:hover { color: var(--white); }
-.public-footer__social { display: flex; gap: 14px; }
-.public-footer__bottom { display: flex; justify-content: space-between; flex-wrap: wrap; align-items: center; gap: 4px 12px; padding-block: 12px; border-top: 1px solid #ffffff2b; font-size: 12px; }
+.public-footer__contact { min-width: 0; font-style: normal; }
+.public-footer__contact > p { margin-bottom: 12px; font-size: 12px; line-height: 1.8; }
+.public-footer__social { display: grid; gap: 9px; font-style: normal; }
+.public-footer a .public-footer__social-icon { display: inline-grid; place-items: center; width: 31px; height: 31px; border: 1px solid color-mix(in srgb, var(--white) 18%, transparent); border-radius: 8px; color: var(--white); background: color-mix(in srgb, var(--white) 4%, transparent); }
+.public-footer__social a:hover .public-footer__social-icon { border-color: var(--cyan); color: var(--cyan); }
+.public-footer__social a > svg { margin-left: 4px; opacity: .7; }
+.public-footer__bottom { display: flex; justify-content: space-between; flex-wrap: wrap; align-items: center; gap: 4px 12px; padding-block: 19px; border-top: 1px solid color-mix(in srgb, var(--white) 14%, transparent); font-size: 11px; }
 
 .public-state { display: grid; justify-items: center; align-content: center; gap: 7px; min-height: 180px; padding: 22px; border: 1px dashed #b8cbe0; border-radius: var(--radius-xs); background: var(--white); text-align: center; color: var(--public-ink); }
 .public-state__title { margin-top: 3px; color: var(--navy); font-size: 17px; font-weight: 750; }
@@ -331,8 +339,11 @@
   .public-cta h2 { font-size: 29px; }
   .public-cta::after { background: linear-gradient(90deg, #0a1c3ae0, #0a1c3a9c); }
   .public-cta__inner { padding-block: 38px; }
-  .public-footer__grid, .public-footer__grid:has(.public-footer__social) { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .public-footer__grid, .public-footer__grid:has(.public-footer__social) { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 30px; }
   .public-footer__brand { grid-column: 1 / -1; }
+  .public-footer__brand p { max-width: 480px; }
+  .public-footer__contact { grid-column: 1 / -1; }
+  .public-footer__social { display: flex; flex-wrap: wrap; gap: 14px 25px; }
   .public-detail__body { grid-template-columns: minmax(0, 1fr); }
   .public-catalog-head h1, .public-detail h1 { font-size: 35px; }
 }
@@ -369,7 +380,7 @@
   .public-event-date { display: flex; align-items: baseline; gap: 7px; }
   .public-event-date strong { font-size: 31px; }
   .public-cta .public-button { width: 100%; }
-  .public-footer__grid, .public-footer__grid:has(.public-footer__social) { grid-template-columns: 1fr; gap: 15px; }
+  .public-footer__grid, .public-footer__grid:has(.public-footer__social) { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 27px; padding-block: 39px 30px; }
   .public-detail__head { padding: 12px; flex-wrap: wrap; gap: 9px; }
   .public-detail__head .public-club-logo { width: 52px; height: 52px; }
   .public-catalog-head h1, .public-detail h1 { font-size: 29px; }

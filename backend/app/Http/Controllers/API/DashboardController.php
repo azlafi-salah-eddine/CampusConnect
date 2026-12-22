@@ -12,6 +12,7 @@ use App\Models\Club;
 use App\Models\DesignationResponsable;
 use App\Models\Etudiant;
 use App\Models\Organisateur;
+use App\Models\OrganizerRegistrationRequest;
 use App\Models\User;
 use App\Services\OperationsDashboardService;
 use Illuminate\Http\JsonResponse;
@@ -155,6 +156,7 @@ class DashboardController extends Controller
                     'demandes_en_attente' => Adhesion::query()->where('statut', 'en_attente')->count(),
                     'adhesions_acceptees' => Adhesion::query()->where('statut', 'acceptee')->count(),
                     'responsables_actifs' => DesignationResponsable::query()->where('statut', 'active')->count(),
+                    'demandes_organisateurs_en_attente' => OrganizerRegistrationRequest::query()->where('statut', 'pending')->count(),
                 ],
                 'clubs_recents' => ClubResource::collection($clubsRecents)->resolve(),
                 'demandes_recentes' => AdhesionResource::collection($demandesRecentes)->resolve(),

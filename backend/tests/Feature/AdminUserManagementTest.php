@@ -3,6 +3,7 @@
 namespace Tests\Feature;
 
 use App\Mail\StudentVerificationCode;
+use App\Models\Filiere;
 use App\Models\StudentEmailVerification;
 use App\Models\User;
 use Illuminate\Foundation\Testing\DatabaseTransactions;
@@ -88,7 +89,7 @@ class AdminUserManagementTest extends TestCase
 
         $response = $this->getJson('/api/admin/users/'.$student->id_utilisateur)
             ->assertOk()
-            ->assertJsonPath('data.user.profil.CNE', $student->etudiant->CNE)
+            ->assertJsonMissingPath('data.user.profil.CNE')
             ->assertJsonStructure([
                 'data' => ['user' => [
                     'id_utilisateur', 'nom_complet', 'email', 'role', 'role_label',
@@ -114,8 +115,7 @@ class AdminUserManagementTest extends TestCase
             'email' => 'edition@usms.ac.ma',
             'telephone' => '0699999999',
             'CNE' => $student->etudiant->CNE,
-            'filiere' => 'Génie logiciel',
-            'niveau' => '2ème année',
+            'id_filiere' => Filiere::firstOrCreate(['nom' => 'Génie logiciel'], ['active' => true])->getKey(),
             'departement' => 'Informatique',
         ];
 
@@ -201,7 +201,6 @@ class AdminUserManagementTest extends TestCase
             'telephone' => $student->telephone,
             'CNE' => $student->etudiant->CNE,
             'filiere' => $student->etudiant->filiere,
-            'niveau' => $student->etudiant->niveau,
             'departement' => $student->etudiant->departement,
         ])->assertOk()
             ->assertJsonPath('data.mail_sent', true)

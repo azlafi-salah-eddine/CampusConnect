@@ -11,6 +11,7 @@ export default function Modal({
   footer,
   size = 'md',
   closeOnOverlay = true,
+  dismissible = true,
 }) {
   const titleId = useId()
   const dialogRef = useRef(null)
@@ -19,7 +20,7 @@ export default function Modal({
     if (!open) return undefined
 
     const handleKeyDown = (event) => {
-      if (event.key === 'Escape') onClose?.()
+      if (event.key === 'Escape' && dismissible) onClose?.()
     }
 
     const previousOverflow = document.body.style.overflow
@@ -38,7 +39,7 @@ export default function Modal({
       document.removeEventListener('keydown', handleKeyDown)
       window.clearTimeout(timer)
     }
-  }, [open, onClose])
+  }, [open, onClose, dismissible])
 
   if (!open) return null
 
@@ -47,7 +48,7 @@ export default function Modal({
       <div
         className="modal-overlay"
         onMouseDown={(event) => {
-          if (closeOnOverlay && event.target === event.currentTarget) onClose?.()
+          if (dismissible && closeOnOverlay && event.target === event.currentTarget) onClose?.()
         }}
       >
         <div
@@ -66,9 +67,11 @@ export default function Modal({
               ) : null}
               {subtitle ? <p className="modal__subtitle">{subtitle}</p> : null}
             </div>
-            <button type="button" className="modal__close" onClick={onClose} aria-label="Fermer">
-              <Icon name="close" size={17} />
-            </button>
+            {dismissible ? (
+              <button type="button" className="modal__close" onClick={onClose} aria-label="Fermer">
+                <Icon name="close" size={17} />
+              </button>
+            ) : null}
           </div>
 
           <div className="modal__body">{children}</div>

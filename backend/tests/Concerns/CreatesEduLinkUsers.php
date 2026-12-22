@@ -2,8 +2,8 @@
 
 namespace Tests\Concerns;
 
-use App\Models\Administrateur;
 use App\Models\Adhesion;
+use App\Models\Administrateur;
 use App\Models\Club;
 use App\Models\Etudiant;
 use App\Models\Organisateur;
@@ -32,7 +32,6 @@ trait CreatesEduLinkUsers
             'id_utilisateur' => $user->id_utilisateur,
             'CNE' => $cne,
             'filiere' => 'Génie informatique',
-            'niveau' => '3ème année',
             'departement' => 'Informatique',
         ]);
 

@@ -21,7 +21,7 @@ class OtpRequest extends FormRequest
     public function rules(): array
     {
         return [
-            'email' => ['bail', 'required', 'string', 'email', 'max:190', 'regex:/^[^@]+@usms\.ac\.ma$/i'],
+            'email' => ['bail', 'required', 'string', 'email', 'max:190'],
             'code' => $this->routeIs('auth.verify-email') ? ['required', 'string', 'regex:/^[0-9]{6}$/'] : ['prohibited'],
         ];
     }

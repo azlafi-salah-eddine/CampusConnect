@@ -9,11 +9,15 @@ class EtudiantResource extends JsonResource
 {
     public function toArray(Request $request): array
     {
+        $interests = $this->interests->pluck('interest')->values()->all();
+
         return [
-            'CNE' => $this->CNE,
             'filiere' => $this->filiere,
-            'niveau' => $this->niveau,
-            'departement' => $this->departement,
+            'id_filiere' => $this->id_filiere,
+            'filiere_active' => $this->filiereUniversitaire?->active,
+            'interests' => $interests,
+            'interests_completed' => $this->interests_completed_at !== null,
+            'needs_interests_prompt' => $this->interests_completed_at === null,
         ];
     }
 }

@@ -23,15 +23,11 @@ class EtudiantSummaryResource extends JsonResource
 
         return [
             'id_utilisateur' => $this->id_utilisateur,
-            'CNE' => $this->CNE,
             'filiere' => $this->filiere,
-            'niveau' => $this->niveau,
-            'departement' => $this->departement,
             'nom' => $utilisateur?->nom,
             'prenom' => $utilisateur?->prenom,
             'nom_complet' => $utilisateur?->nom_complet,
             'email' => $canSeeContact ? $utilisateur?->email : null,
-            'telephone' => $canSeeContact ? $utilisateur?->telephone : null,
             'photo_profil' => $utilisateur?->photo_url,
             'est_responsable' => (bool) ($this->est_responsable ?? false),
         ];

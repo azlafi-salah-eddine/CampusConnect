@@ -1,37 +1,33 @@
-import { useRef, useState } from 'react'
-import { useNavigate } from 'react-router-dom'
+import { useCallback, useEffect, useRef, useState } from 'react'
+import { Link, useNavigate } from 'react-router-dom'
 import Alert from '../../components/Alert'
 import Avatar from '../../components/Avatar'
 import Badge from '../../components/Badge'
 import Button from '../../components/Button'
 import Card from '../../components/Card'
+import EmptyState from '../../components/EmptyState'
+import FiliereSelect from '../../components/FiliereSelect'
 import Icon from '../../components/Icons'
 import Input from '../../components/Input'
+import InterestSelector from '../../components/InterestSelector'
 import PageHeader from '../../components/PageHeader'
 import useAuth from '../../hooks/useAuth'
 import useToast from '../../hooks/useToast'
+import { getStudentDashboard } from '../../services/dashboardService'
+import { saveInterests } from '../../services/interestService'
 import { updateProfile } from '../../services/profileService'
-import { ROLE_LABELS } from '../../utils/constants'
-import { formatDate } from '../../utils/format'
+import { ROLE_LABELS, statusMeta } from '../../utils/constants'
+import { formatDate, formatDateTime } from '../../utils/format'
+import { STUDENT_INTERESTS } from '../../utils/interests'
 
 function buildForm(user) {
   const profil = user?.profil || {}
-
   return {
-    nom: user?.nom || '',
-    prenom: user?.prenom || '',
-    email: user?.email || '',
-    telephone: user?.telephone || '',
-    CNE: profil.CNE || '',
-    filiere: profil.filiere || '',
-    niveau: profil.niveau || '',
-    departement: profil.departement || '',
-    fonction: profil.fonction || '',
-    organisme: profil.organisme || '',
+    nom: user?.nom || '', prenom: user?.prenom || '', email: user?.email || '',
+    id_filiere: profil.id_filiere || '',
+    fonction: profil.fonction || '', organisme: profil.organisme || '',
     niveau_acces: profil.niveau_acces || '',
-    current_password: '',
-    password: '',
-    password_confirmation: '',
+    current_password: '', password: '', password_confirmation: '',
   }
 }
 
@@ -49,54 +45,52 @@ export default function ProfilePage() {
   const [photoFile, setPhotoFile] = useState(null)
   const [photoPreview, setPhotoPreview] = useState(null)
   const [removePhoto, setRemovePhoto] = useState(false)
+  const [overview, setOverview] = useState(null)
+  const [selectedInterests, setSelectedInterests] = useState(() => user?.profil?.interests || [])
+  const [savingInterests, setSavingInterests] = useState(false)
+  const [interestError, setInterestError] = useState('')
 
   const role = user?.role
   const profil = user?.profil || {}
+  const isStudent = role === 'etudiant'
+
+  const loadOverview = useCallback(async () => {
+    if (!isStudent) return
+    try { setOverview(await getStudentDashboard()) } catch { setOverview(null) }
+  }, [isStudent])
+
+  useEffect(() => { loadOverview() }, [loadOverview])
+  useEffect(() => { setSelectedInterests(user?.profil?.interests || []) }, [user?.profil?.interests])
 
   const handleChange = (event) => {
     const { name, value } = event.target
     setForm((current) => ({ ...current, [name]: value }))
-
     if (errors[name]) {
-      setErrors((current) => {
-        const next = { ...current }
-        delete next[name]
-
-        return next
-      })
+      setErrors((current) => { const next = { ...current }; delete next[name]; return next })
     }
   }
 
   const handlePhotoChange = (event) => {
     const file = event.target.files?.[0]
     if (!file) return
-
     if (!file.type.startsWith('image/')) {
       setErrors((current) => ({ ...current, photo: 'Le fichier doit être une image.' }))
       return
     }
-
     if (file.size > 2 * 1024 * 1024) {
       setErrors((current) => ({ ...current, photo: 'La photo ne doit pas dépasser 2 Mo.' }))
       return
     }
-
     setPhotoFile(file)
     setPhotoPreview(URL.createObjectURL(file))
     setRemovePhoto(false)
-    setErrors((current) => {
-      const next = { ...current }
-      delete next.photo
-
-      return next
-    })
+    setErrors((current) => { const next = { ...current }; delete next.photo; return next })
   }
 
   const handleRemovePhoto = () => {
     setPhotoFile(null)
     setPhotoPreview(null)
     setRemovePhoto(true)
-
     if (fileInputRef.current) fileInputRef.current.value = ''
   }
 
@@ -107,94 +101,62 @@ export default function ProfilePage() {
     setPhotoFile(null)
     setPhotoPreview(null)
     setRemovePhoto(false)
-
     if (fileInputRef.current) fileInputRef.current.value = ''
   }
 
   const validate = () => {
     const next = {}
-
     if (!form.nom.trim()) next.nom = 'Le nom est obligatoire.'
     if (!form.prenom.trim()) next.prenom = 'Le prénom est obligatoire.'
-
     if (!form.email.trim()) {
       next.email = "L'adresse email est obligatoire."
     } else if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(form.email.trim())) {
       next.email = "L'adresse email n'est pas valide."
     }
-
-    if (role === 'etudiant' && !form.CNE.trim()) {
-      next.CNE = 'Le CNE est obligatoire.'
-    }
-
     if (form.password) {
-      if (form.password.length < 8) {
-        next.password = 'Le nouveau mot de passe doit contenir au moins 8 caractères.'
-      }
-
-      if (!form.current_password) {
-        next.current_password = 'Le mot de passe actuel est obligatoire.'
-      }
-
-      if (form.password !== form.password_confirmation) {
-        next.password_confirmation = 'La confirmation ne correspond pas.'
-      }
+      if (form.password.length < 8) next.password = 'Le nouveau mot de passe doit contenir au moins 8 caractères.'
+      if (!form.current_password) next.current_password = 'Le mot de passe actuel est obligatoire.'
+      if (form.password !== form.password_confirmation) next.password_confirmation = 'La confirmation ne correspond pas.'
     }
-
     setErrors(next)
-
     return Object.keys(next).length === 0
   }
 
   const handleSubmit = async (event) => {
     event.preventDefault()
     setGlobalError('')
-
     if (!validate()) return
-
     setSaving(true)
 
     try {
       const payload = new FormData()
-
       payload.append('nom', form.nom.trim())
       payload.append('prenom', form.prenom.trim())
       payload.append('email', form.email.trim())
-      payload.append('telephone', form.telephone.trim())
-
       if (role === 'etudiant') {
-        payload.append('CNE', form.CNE.trim())
-        payload.append('filiere', form.filiere.trim())
-        payload.append('niveau', form.niveau.trim())
-        payload.append('departement', form.departement.trim())
+        if (form.id_filiere) payload.append('id_filiere', form.id_filiere)
       }
-
       if (role === 'organisateur') {
         payload.append('fonction', form.fonction.trim())
         payload.append('organisme', form.organisme.trim())
       }
-
-      if (role === 'administrateur') {
-        payload.append('niveau_acces', form.niveau_acces.trim())
-      }
-
+      if (role === 'administrateur') payload.append('niveau_acces', form.niveau_acces.trim())
       if (form.current_password) payload.append('current_password', form.current_password)
       if (form.password) {
         payload.append('password', form.password)
         payload.append('password_confirmation', form.password_confirmation)
       }
-
       if (removePhoto) payload.append('remove_photo', '1')
       if (photoFile) payload.append('photo', photoFile)
 
       const updatedUser = await updateProfile(payload)
       if (updatedUser.verification_required) {
         updateUser(null)
-        navigate('/verify-email', { replace: true, state: updatedUser })
+        navigate('/verify-email', { replace: true, state: { ...updatedUser, role } })
         return
       }
-      const nextForm = buildForm(updatedUser)
 
+      const nextForm = buildForm(updatedUser)
       updateUser(updatedUser)
       setForm(nextForm)
       setInitialForm(nextForm)
@@ -202,9 +164,7 @@ export default function ProfilePage() {
       setPhotoPreview(null)
       setRemovePhoto(false)
       setErrors({})
-
       if (fileInputRef.current) fileInputRef.current.value = ''
-
       toast.success('Profil mis à jour', 'Vos informations ont bien été enregistrées.')
     } catch (error) {
       setErrors(error.errors || {})
@@ -214,22 +174,45 @@ export default function ProfilePage() {
     }
   }
 
+  const toggleInterest = (value) => {
+    setInterestError('')
+    setSelectedInterests((current) => (current.includes(value) ? current.filter((item) => item !== value) : [...current, value]))
+  }
+
+  const handleSaveInterests = async () => {
+    setSavingInterests(true)
+    setInterestError('')
+    try {
+      const data = await saveInterests(selectedInterests)
+      if (data.user) updateUser(data.user)
+      setSelectedInterests(data.selected || selectedInterests)
+      toast.success('Centres d’intérêt enregistrés', 'Votre profil a été mis à jour.')
+    } catch (err) {
+      setInterestError(err.message)
+    } finally {
+      setSavingInterests(false)
+    }
+  }
+
+  const clubs = overview?.clubs_disponibles || []
+  const myClubs = clubs.filter((club) => club.adhesion_statut === 'acceptee' || club.adhesion_statut === 'en_attente')
+  const activities = overview?.activites_recentes || []
+
+
   return (
-    <div>
+    <div className="profile-page">
       <PageHeader
         eyebrow="Compte"
         title="Mon profil"
-        subtitle="Mettez à jour vos informations personnelles, votre photo et votre mot de passe."
+        subtitle={isStudent
+          ? 'Vos informations personnelles, vos centres d’intérêt et votre activité sur le campus.'
+          : 'Mettez à jour vos informations personnelles et votre mot de passe.'}
       />
 
       <div className="profile-layout">
-        <Card className="profile-summary">
+        <Card className="profile-summary profile-summary--clean">
           <div className="profile-summary__avatar-wrap">
-            <Avatar
-              src={photoPreview || (removePhoto ? null : user?.photo_profil)}
-              name={user?.nom_complet}
-              size="xl"
-            />
+            <Avatar src={photoPreview || (removePhoto ? null : user?.photo_profil)} name={user?.nom_complet} size="xl" />
             <button
               type="button"
               className="profile-photo-button"
@@ -257,54 +240,25 @@ export default function ProfilePage() {
             </Badge>
           </div>
 
-          {errors.photo ? (
-            <p className="field__error" style={{ justifyContent: 'center', marginTop: 10 }}>
-              {errors.photo}
-            </p>
-          ) : null}
+          {errors.photo ? <p className="field__error profile-photo-error">{errors.photo}</p> : null}
 
-          <div className="row" style={{ justifyContent: 'center', marginTop: 14 }}>
-            <Button
-              size="sm"
-              variant="secondary"
-              icon="camera"
-              onClick={() => fileInputRef.current?.click()}
-            >
+          <div className="profile-summary__photo-actions">
+            <Button size="sm" variant="secondary" icon="camera" onClick={() => fileInputRef.current?.click()}>
               Changer la photo
             </Button>
-
             {removePhoto ? (
               <Badge tone="coral">Suppression après enregistrement</Badge>
             ) : user?.photo_profil || photoFile ? (
-              <Button size="sm" variant="ghost" icon="trash" onClick={handleRemovePhoto}>
-                Retirer
-              </Button>
+              <Button size="sm" variant="ghost" icon="trash" onClick={handleRemovePhoto}>Retirer</Button>
             ) : null}
           </div>
 
           <div className="profile-summary__meta">
-            <div className="info-row">
-              <span className="info-row__label">Membre depuis</span>
-              <span className="info-row__value">{formatDate(user?.date_creation)}</span>
-            </div>
-
             {role === 'etudiant' ? (
               <>
                 <div className="info-row">
-                  <span className="info-row__label">CNE</span>
-                  <span className="info-row__value">{profil.CNE || '—'}</span>
-                </div>
-                <div className="info-row">
                   <span className="info-row__label">Filière</span>
                   <span className="info-row__value">{profil.filiere || '—'}</span>
-                </div>
-                <div className="info-row">
-                  <span className="info-row__label">Niveau</span>
-                  <span className="info-row__value">{profil.niveau || '—'}</span>
-                </div>
-                <div className="info-row">
-                  <span className="info-row__label">Département</span>
-                  <span className="info-row__value">{profil.departement || '—'}</span>
                 </div>
               </>
             ) : null}
@@ -328,49 +282,32 @@ export default function ProfilePage() {
                 <span className="info-row__value">{profil.niveau_acces || '—'}</span>
               </div>
             ) : null}
-          </div>
 
-          <p className="profile-note">
-            Le rôle lié à votre compte ne peut pas être modifié depuis cette page. Contactez
-            l’administration si une correction est nécessaire.
-          </p>
+            <div className="info-row">
+              <span className="info-row__label">Membre depuis</span>
+              <span className="info-row__value">{formatDate(user?.date_creation)}</span>
+            </div>
+          </div>
         </Card>
+
 
         <Card>
           <form onSubmit={handleSubmit} noValidate encType="multipart/form-data">
             {globalError ? (
-              <div style={{ padding: '18px 22px 0' }}>
-                <Alert variant="error" title="Enregistrement impossible">
-                  {globalError}
-                </Alert>
+              <div className="profile-form-alert">
+                <Alert variant="error" title="Enregistrement impossible">{globalError}</Alert>
               </div>
             ) : null}
 
             <div className="form-section">
               <h2 className="form-section__title">Informations personnelles</h2>
               <p className="form-section__hint">
-                Ces informations sont visibles par les responsables des clubs et l’administration.
+                Ces informations sont utilisées pour votre compte et les échanges sur la plateforme.
               </p>
 
               <div className="form-grid">
-                <Input
-                  label="Nom"
-                  name="nom"
-                  value={form.nom}
-                  onChange={handleChange}
-                  error={errors.nom}
-                  autoComplete="family-name"
-                  required
-                />
-                <Input
-                  label="Prénom"
-                  name="prenom"
-                  value={form.prenom}
-                  onChange={handleChange}
-                  error={errors.prenom}
-                  autoComplete="given-name"
-                  required
-                />
+                <Input label="Nom" name="nom" value={form.nom} onChange={handleChange} error={errors.nom} autoComplete="family-name" required />
+                <Input label="Prénom" name="prenom" value={form.prenom} onChange={handleChange} error={errors.prenom} autoComplete="given-name" required />
                 <Input
                   label="Adresse email"
                   name="email"
@@ -381,76 +318,20 @@ export default function ProfilePage() {
                   error={errors.email}
                   autoComplete="email"
                   containerClassName="field--full"
+                  hint={isStudent ? 'Adresse universitaire @usms.ac.ma. Un changement nécessite une vérification par code.' : undefined}
                   required
-                />
-                <Input
-                  label="Téléphone"
-                  name="telephone"
-                  type="tel"
-                  icon="phone"
-                  value={form.telephone}
-                  onChange={handleChange}
-                  error={errors.telephone}
-                  autoComplete="tel"
-                  hint="Facultatif"
-                  containerClassName="field--full"
                 />
 
                 {role === 'etudiant' ? (
                   <>
-                    <Input
-                      label="CNE"
-                      name="CNE"
-                      value={form.CNE}
-                      onChange={handleChange}
-                      error={errors.CNE}
-                      required
-                    />
-                    <Input
-                      label="Filière"
-                      name="filiere"
-                      value={form.filiere}
-                      onChange={handleChange}
-                      error={errors.filiere}
-                      placeholder="Ex. Génie informatique"
-                    />
-                    <Input
-                      label="Niveau"
-                      name="niveau"
-                      value={form.niveau}
-                      onChange={handleChange}
-                      error={errors.niveau}
-                      placeholder="Ex. 3ème année"
-                    />
-                    <Input
-                      label="Département"
-                      name="departement"
-                      value={form.departement}
-                      onChange={handleChange}
-                      error={errors.departement}
-                      placeholder="Ex. Informatique"
-                    />
+                    <FiliereSelect name="id_filiere" value={form.id_filiere} onChange={handleChange} error={errors.id_filiere} current={profil} />
                   </>
                 ) : null}
 
                 {role === 'organisateur' ? (
                   <>
-                    <Input
-                      label="Fonction"
-                      name="fonction"
-                      value={form.fonction}
-                      onChange={handleChange}
-                      error={errors.fonction}
-                      placeholder="Ex. Chargé de la vie associative"
-                    />
-                    <Input
-                      label="Organisme"
-                      name="organisme"
-                      value={form.organisme}
-                      onChange={handleChange}
-                      error={errors.organisme}
-                      placeholder="Ex. Université EduLink"
-                    />
+                    <Input label="Fonction" name="fonction" value={form.fonction} onChange={handleChange} error={errors.fonction} placeholder="Ex. Chargé de la vie associative" />
+                    <Input label="Organisme" name="organisme" value={form.organisme} onChange={handleChange} error={errors.organisme} placeholder="Ex. Université EduLink" />
                   </>
                 ) : null}
 
@@ -461,7 +342,6 @@ export default function ProfilePage() {
                     value={form.niveau_acces}
                     onChange={handleChange}
                     error={errors.niveau_acces}
-                    hint="Selon les permissions accordées à votre compte"
                     containerClassName="field--full"
                   />
                 ) : null}
@@ -469,10 +349,9 @@ export default function ProfilePage() {
             </div>
 
             <div className="form-section">
-              <h2 className="form-section__title">Sécurité</h2>
+              <h2 className="form-section__title">Mot de passe</h2>
               <p className="form-section__hint">
-                Le mot de passe actuel est requis pour changer de mot de passe ou d’adresse universitaire.
-                Une nouvelle adresse étudiante doit se terminer par @usms.ac.ma et sera vérifiée par code.
+                Laissez ces champs vides pour conserver votre mot de passe actuel. Le mot de passe actuel est requis pour toute modification.
               </p>
 
               <div className="form-grid">
@@ -511,17 +390,107 @@ export default function ProfilePage() {
               </div>
             </div>
 
-            <div className="form-actions" style={{ padding: '0 22px 22px' }}>
-              <Button variant="secondary" onClick={handleReset} disabled={saving}>
-                Annuler
-              </Button>
-              <Button type="submit" icon="check" loading={saving}>
-                Enregistrer les modifications
-              </Button>
+            <div className="form-actions profile-form-actions">
+              <Button variant="secondary" onClick={handleReset} disabled={saving}>Annuler</Button>
+              <Button type="submit" icon="check" loading={saving}>Enregistrer les modifications</Button>
             </div>
           </form>
         </Card>
       </div>
+
+
+      {isStudent ? (
+        <>
+          <Card className="profile-interests">
+            <div className="card__header">
+              <div>
+                <h2 className="card__title">Centres d’intérêt</h2>
+                <p className="card__subtitle">Sélectionnez les thèmes qui vous intéressent pour enrichir votre expérience.</p>
+              </div>
+            </div>
+            <div className="card__body stack">
+              {interestError ? <Alert variant="error">{interestError}</Alert> : null}
+              <InterestSelector
+                options={STUDENT_INTERESTS}
+                selected={selectedInterests}
+                onToggle={toggleInterest}
+                disabled={savingInterests}
+              />
+              <div className="row row--end">
+                <Button icon="check" loading={savingInterests} onClick={handleSaveInterests}>
+                  Enregistrer mes centres d’intérêt
+                </Button>
+              </div>
+            </div>
+          </Card>
+
+          <div className="profile-extra">
+            <Card className="student-panel">
+              <div className="card__header">
+                <div>
+                  <h2 className="card__title">Mes clubs</h2>
+                  <p className="card__subtitle">Vos adhésions et demandes en cours</p>
+                </div>
+                <Link to="/adhesions">Gérer</Link>
+              </div>
+              <div className="card__body">
+                {myClubs.length === 0 ? (
+                  <EmptyState icon="clubs" title="Aucun club pour le moment" description="Rejoignez un club depuis la liste des clubs du campus." />
+                ) : (
+                  <div className="student-list">
+                    {myClubs.map((club) => {
+                      const meta = statusMeta(club.adhesion_statut)
+                      return (
+                        <Link to={`/clubs/${club.id_club}`} className="student-list__item" key={club.id_club}>
+                          <span className="student-list__body">
+                            <strong>{club.nom}</strong>
+                            <small>{club.membres_count} membre{club.membres_count > 1 ? 's' : ''}</small>
+                          </span>
+                          <Badge tone={meta.tone} dot>{meta.label}</Badge>
+                        </Link>
+                      )
+                    })}
+                  </div>
+                )}
+              </div>
+            </Card>
+
+            <Card className="student-panel">
+              <div className="card__header">
+                <div>
+                  <h2 className="card__title">Activités récentes</h2>
+                  <p className="card__subtitle">Vos dernières démarches</p>
+                </div>
+                <Link to="/participations">Historique</Link>
+              </div>
+              <div className="card__body">
+                {activities.length === 0 ? (
+                  <EmptyState icon="clock" title="Aucune activité" description="Vos demandes d’adhésion apparaîtront ici." />
+                ) : (
+                  <div className="activity-list">
+                    {activities.map((activite) => {
+                      const meta = statusMeta(activite.statut)
+                      return (
+                        <div className="activity-item" key={activite.id}>
+                          <div className="activity-item__body">
+                            <p className="activity-item__title">{activite.titre}</p>
+                            <p className="activity-item__meta">
+                              <span>{activite.club}</span>
+                              <span className="activity-item__dot" aria-hidden="true" />
+                              <span>{formatDateTime(activite.date)}</span>
+                            </p>
+                          </div>
+                          <Badge tone={meta.tone}>{meta.label}</Badge>
+                        </div>
+                      )
+                    })}
+                  </div>
+                )}
+              </div>
+            </Card>
+          </div>
+        </>
+      ) : null}
     </div>
   )
 }

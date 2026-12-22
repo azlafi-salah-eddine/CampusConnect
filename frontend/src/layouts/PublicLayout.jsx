@@ -3,19 +3,21 @@ import { Link, Outlet, useLocation } from 'react-router-dom'
 import Icon from '../components/Icons'
 import useAuth from '../hooks/useAuth'
 import { dashboardPath } from '../utils/constants'
+import { officialContacts } from '../utils/officialContacts'
 import '../styles/public.css'
 
 const navigation = [
   { section: 'accueil', label: 'Accueil' },
-  { section: 'clubs', label: 'Découvrir les clubs', path: '/clubs' },
+  { section: 'a-propos', label: 'La plateforme' },
+  { section: 'clubs', label: 'Les clubs', path: '/clubs' },
   { section: 'evenements', label: 'Événements', path: '/evenements' },
-  { section: 'a-propos', label: 'À propos' },
 ]
 
 const socialLinks = [
   ['Instagram', import.meta.env.VITE_EDULINK_INSTAGRAM_URL, 'camera'],
-  ['LinkedIn', import.meta.env.VITE_EDULINK_LINKEDIN_URL, 'briefcase'],
+  ...officialContacts.map(({ label, url, icon }) => [label, url, icon]),
 ].filter(([, url]) => typeof url === 'string' && /^https:\/\/[^\s]+$/i.test(url))
+const copyrightYear = new Date().getFullYear()
 
 function Brand({ footer = false }) {
   return <Link to="/" className="public-brand" aria-label="EduLink, accueil">
@@ -92,18 +94,26 @@ function PublicNavbar() {
 }
 
 function PublicFooter() {
-  return <footer className="public-footer">
+  const { user } = useAuth()
+  return <footer className="public-footer" id="contact" tabIndex={-1}>
     <div className="public-wrap">
       <div className="public-footer__grid">
-        <div className="public-footer__brand"><Brand footer /><p>La plateforme universitaire de gestion de la vie associative.</p></div>
-        <nav aria-label="Navigation de pied de page"><h2>Navigation</h2><NavLinks /></nav>
-        <nav aria-label="Liens utiles"><h2>Liens utiles</h2><Link to="/login">Se connecter</Link><Link to="/register">Créer un compte</Link></nav>
-        {socialLinks.length > 0 && <div><h2>Suivez-nous</h2><div className="public-footer__social">
-          {socialLinks.map(([label, url, icon]) => <a key={label} href={url} aria-label={label} title={label}><Icon name={icon} size={19} /></a>)}
-        </div></div>}
+        <div className="public-footer__brand"><Brand footer /><p>Les clubs, les événements et les échanges qui font vivre votre campus. Une plateforme pour trouver votre place et faire grandir vos projets.</p>
+          <span className="public-footer__signature"><Icon name="graduation" size={18} />La vie universitaire, ensemble.</span>
+        </div>
+        <nav aria-label="Navigation de pied de page"><h2>Explorer EduLink</h2><NavLinks /></nav>
+        <nav aria-label="Liens utiles"><h2>Votre espace</h2>
+          {user ? <Link to={dashboardPath(user.role)}>Mon tableau de bord</Link> : <><Link to="/register">Créer un compte</Link><Link to="/login">Se connecter</Link></>}
+          <Link to="/#comment-ca-marche">Comment ça marche</Link>
+        </nav>
+        {socialLinks.length > 0 && <div className="public-footer__contact"><h2>Restons en contact</h2><p>Retrouvez-nous sur nos pages officielles.</p><address className="public-footer__social">
+          {socialLinks.map(([label, url, icon]) => <a key={label} href={url} target="_blank" rel="noopener noreferrer" aria-label={label + ' (nouvel onglet)'} title={label}>
+            <span className="public-footer__social-icon"><Icon name={icon} size={18} /></span>{label}<Icon name="arrowUpRight" size={14} />
+          </a>)}
+        </address></div>}
       </div>
       <div className="public-footer__bottom">
-        <p>© 2026 EduLink. Tous droits réservés.</p>
+        <p>© {copyrightYear} EduLink. Tous droits réservés.</p>
         <a href="#contenu-public">Retour en haut <span aria-hidden="true">↑</span></a>
       </div>
     </div>

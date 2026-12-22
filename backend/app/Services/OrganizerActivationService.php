@@ -34,7 +34,6 @@ class OrganizerActivationService
                 'prenom' => $data['prenom'],
                 'email' => strtolower($data['email']),
                 'mot_de_passe' => Hash::make(Str::random(40)),
-                'telephone' => $data['telephone'] ?? null,
                 'date_creation' => now(),
                 'statut' => 'actif',
             ]);

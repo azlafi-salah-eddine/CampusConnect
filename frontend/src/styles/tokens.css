@@ -42,28 +42,28 @@
   /* Formes */
   --radius-xs: 8px;
   --radius-sm: 10px;
-  --radius-md: 16px;
-  --radius-lg: 20px;
+  --radius-md: 14px;
+  --radius-lg: 18px;
   --radius-pill: 999px;
 
   /* Ombres trأ¨s lأ©gأ¨res */
-  --shadow-xs: 0 3px 14px color-mix(in srgb, var(--navy) 4%, transparent);
-  --shadow-sm: 0 6px 22px color-mix(in srgb, var(--navy) 7%, transparent);
-  --shadow-md: 0 18px 48px color-mix(in srgb, var(--navy) 15%, transparent);
+  --shadow-xs: 0 2px 8px color-mix(in srgb, var(--navy) 4%, transparent);
+  --shadow-sm: 0 6px 18px color-mix(in srgb, var(--navy) 6%, transparent);
+  --shadow-md: 0 16px 40px color-mix(in srgb, var(--navy) 12%, transparent);
   --focus-blue: 0 0 0 3px color-mix(in srgb, var(--blue) 16%, transparent);
   --focus-coral: 0 0 0 3px color-mix(in srgb, var(--coral) 18%, transparent);
   --overlay: color-mix(in srgb, var(--navy) 42%, transparent);
 
   /* Typographie et rythme */
   --font-sans: 'Inter', 'Segoe UI', 'Helvetica Neue', Arial, sans-serif;
-  --sidebar-width: 260px;
+  --sidebar-width: 248px;
   --sidebar-bg: var(--navy);
   --sidebar-text: var(--white);
-  --sidebar-line: rgba(255, 255, 255, 0.28);
-  --sidebar-hover: rgba(255, 255, 255, 0.12);
-  --sidebar-active: rgba(255, 255, 255, 0.22);
-  --navbar-height: 78px;
-  --content-max: 1280px;
+  --sidebar-line: rgba(255, 255, 255, 0.18);
+  --sidebar-hover: rgba(255, 255, 255, 0.08);
+  --sidebar-active: rgba(255, 255, 255, 0.13);
+  --navbar-height: 70px;
+  --content-max: 1240px;
   --transition: 160ms ease;
 }
 

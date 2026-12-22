@@ -2,37 +2,59 @@ import { useState } from 'react'
 import { Link, Navigate, useNavigate } from 'react-router-dom'
 import Alert from '../../components/Alert'
 import Button from '../../components/Button'
+import FiliereSelect from '../../components/FiliereSelect'
+import Icon from '../../components/Icons'
 import Input from '../../components/Input'
 import useAuth from '../../hooks/useAuth'
 import useToast from '../../hooks/useToast'
 import AuthLayout from '../../layouts/AuthLayout'
 import { dashboardPath } from '../../utils/constants'
 
-const EMPTY_FORM = {
+const EMPTY_STUDENT = {
   nom: '',
   prenom: '',
   email: '',
-  CNE: '',
-  telephone: '',
-  filiere: '',
-  niveau: '',
-  departement: '',
+  id_filiere: '',
   password: '',
   password_confirmation: '',
 }
 
+const EMPTY_ORGANIZER = {
+  nom: '',
+  prenom: '',
+  email: '',
+  fonction: '',
+  organisme: '',
+  password: '',
+  password_confirmation: '',
+}
+
+const ROLES = [
+  { value: 'etudiant', icon: 'graduation', label: 'Étudiant', hint: 'Découvrir les clubs et les événements' },
+  { value: 'organisateur', icon: 'briefcase', label: 'Organisateur', hint: 'Proposer des activités après validation' },
+]
+
 export default function RegisterPage() {
-  const { user, register } = useAuth()
+  const { user, register, registerOrganizer } = useAuth()
   const toast = useToast()
   const navigate = useNavigate()
 
-  const [form, setForm] = useState(EMPTY_FORM)
+  const [role, setRole] = useState('etudiant')
+  const [form, setForm] = useState(EMPTY_STUDENT)
   const [errors, setErrors] = useState({})
   const [globalError, setGlobalError] = useState('')
   const [submitting, setSubmitting] = useState(false)
 
   if (user) {
     return <Navigate to={dashboardPath(user.role)} replace />
+  }
+
+  const switchRole = (next) => {
+    if (next === role) return
+    setRole(next)
+    setForm(next === 'etudiant' ? EMPTY_STUDENT : EMPTY_ORGANIZER)
+    setErrors({})
+    setGlobalError('')
   }
 
   const handleChange = (event) => {
@@ -43,7 +65,6 @@ export default function RegisterPage() {
       setErrors((current) => {
         const next = { ...current }
         delete next[name]
-
         return next
       })
     }
@@ -53,22 +74,25 @@ export default function RegisterPage() {
 
   const validate = () => {
     const next = {}
+    const email = form.email.trim()
 
     if (!form.nom.trim()) next.nom = 'Le nom est obligatoire.'
     if (!form.prenom.trim()) next.prenom = 'Le prénom est obligatoire.'
 
-    if (!form.email.trim()) {
+    if (!email) {
       next.email = "L'adresse email est obligatoire."
-    } else if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(form.email.trim())) {
+    } else if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
       next.email = "L'adresse email n'est pas valide."
-    } else if (!/^[^@]+@usms\.ac\.ma$/i.test(form.email.trim())) {
+    } else if (role === 'etudiant' && !/^[^@]+@usms\.ac\.ma$/i.test(email)) {
       next.email = 'Veuillez utiliser votre adresse e-mail universitaire se terminant par @usms.ac.ma.'
     }
 
-    if (!form.CNE.trim()) next.CNE = 'Le CNE est obligatoire.'
-    if (!form.filiere.trim()) next.filiere = 'La filière est obligatoire.'
-    if (!form.niveau.trim()) next.niveau = 'Le niveau est obligatoire.'
-    if (!form.departement.trim()) next.departement = 'Le département est obligatoire.'
+    if (role === 'etudiant') {
+      if (!String(form.id_filiere).trim()) next.id_filiere = 'La filière est obligatoire.'
+    } else {
+      if (form.fonction.trim().length > 150) next.fonction = 'La fonction ne doit pas dépasser 150 caractères.'
+      if (form.organisme.trim().length > 150) next.organisme = 'L’organisme ne doit pas dépasser 150 caractères.'
+    }
 
     if (!form.password) {
       next.password = 'Le mot de passe est obligatoire.'
@@ -83,7 +107,6 @@ export default function RegisterPage() {
     }
 
     setErrors(next)
-
     return Object.keys(next).length === 0
   }
 
@@ -92,24 +115,29 @@ export default function RegisterPage() {
     setGlobalError('')
 
     if (!validate()) return
-
     setSubmitting(true)
 
     try {
-      const registration = await register({
-        ...form,
-        nom: form.nom.trim(),
-        prenom: form.prenom.trim(),
-        email: form.email.trim(),
-        CNE: form.CNE.trim(),
-        telephone: form.telephone.trim() || null,
-        filiere: form.filiere.trim(),
-        niveau: form.niveau.trim(),
-        departement: form.departement.trim(),
-      })
+      const registration = role === 'etudiant'
+        ? await register({
+            ...form,
+            nom: form.nom.trim(),
+            prenom: form.prenom.trim(),
+            email: form.email.trim(),
+            id_filiere: Number(form.id_filiere),
+          })
+        : await registerOrganizer({
+            nom: form.nom.trim(),
+            prenom: form.prenom.trim(),
+            email: form.email.trim(),
+            fonction: form.fonction.trim(),
+            organisme: form.organisme.trim(),
+            password: form.password,
+            password_confirmation: form.password_confirmation,
+          })
 
-      toast.info('Vérification universitaire', registration.message)
-      navigate('/verify-email', { replace: true, state: registration })
+      toast.info('Vérification par code', registration.message)
+      navigate('/verify-email', { replace: true, state: { ...registration, role } })
     } catch (error) {
       setErrors(error.errors || {})
       setGlobalError(error.message)
@@ -121,12 +149,38 @@ export default function RegisterPage() {
   return (
     <AuthLayout wide>
       <div className="auth-card__top">
-        <p className="auth-card__eyebrow">Inscription étudiant</p>
-        <h2 className="auth-card__title">Créez votre compte EduLink</h2>
+        <p className="auth-card__eyebrow">Créer un compte</p>
+        <h2 className="auth-card__title">Rejoignez EduLink</h2>
         <p className="auth-card__subtitle">
-          Rejoignez la communauté de votre campus en quelques instants.
+          Choisissez votre profil, puis vérifiez votre adresse email pour continuer.
         </p>
       </div>
+
+      <div className="auth-role-switch" role="tablist" aria-label="Type de compte">
+        {ROLES.map((item) => (
+          <button
+            key={item.value}
+            type="button"
+            role="tab"
+            aria-selected={role === item.value}
+            className={`auth-role ${role === item.value ? 'is-active' : ''}`.trim()}
+            onClick={() => switchRole(item.value)}
+          >
+            <span className="auth-role__icon" aria-hidden="true"><Icon name={item.icon} size={18} /></span>
+            <span>
+              <strong>{item.label}</strong>
+              <small>{item.hint}</small>
+            </span>
+          </button>
+        ))}
+      </div>
+
+      {role === 'organisateur' ? (
+        <Alert variant="info" className="auth-alert" title="Validation par l’administration">
+          Après vérification de votre email, votre demande sera examinée par un administrateur.
+          Vous ne pourrez accéder à l’espace organisateur qu’après son acceptation.
+        </Alert>
+      ) : null}
 
       {globalError ? (
         <Alert variant="error" className="auth-alert" title="Inscription impossible">
@@ -163,8 +217,8 @@ export default function RegisterPage() {
             type="email"
             icon="mail"
             autoComplete="email"
-            placeholder="prenom.nom@usms.ac.ma"
-            hint="Adresse universitaire @usms.ac.ma uniquement"
+            placeholder={role === 'etudiant' ? 'prenom.nom@usms.ac.ma' : 'prenom.nom@exemple.com'}
+            hint={role === 'etudiant' ? 'Adresse universitaire @usms.ac.ma uniquement' : 'Une confirmation sera envoyée à cette adresse'}
             value={form.email}
             onChange={handleChange}
             error={errors.email}
@@ -172,57 +226,30 @@ export default function RegisterPage() {
             required
           />
 
-          <Input
-            label="CNE"
-            name="CNE"
-            placeholder="Ex. 123456789"
-            value={form.CNE}
-            onChange={handleChange}
-            error={errors.CNE}
-            required
-          />
-          <Input
-            label="Téléphone"
-            name="telephone"
-            type="tel"
-            icon="phone"
-            autoComplete="tel"
-            placeholder="06 00 00 00 00"
-            value={form.telephone}
-            onChange={handleChange}
-            error={errors.telephone}
-            hint="Facultatif"
-          />
-
-          <Input
-            label="Filière"
-            name="filiere"
-            placeholder="Ex. Génie informatique"
-            value={form.filiere}
-            onChange={handleChange}
-            error={errors.filiere}
-            required
-          />
-          <Input
-            label="Niveau"
-            name="niveau"
-            placeholder="Ex. 3ème année"
-            value={form.niveau}
-            onChange={handleChange}
-            error={errors.niveau}
-            required
-          />
-
-          <Input
-            label="Département"
-            name="departement"
-            placeholder="Ex. Informatique"
-            value={form.departement}
-            onChange={handleChange}
-            error={errors.departement}
-            containerClassName="field--full"
-            required
-          />
+          {role === 'etudiant' ? (
+            <>
+              <FiliereSelect name="id_filiere" value={form.id_filiere} onChange={handleChange} error={errors.id_filiere} required />
+            </>
+          ) : (
+            <>
+              <Input
+                label="Fonction"
+                name="fonction"
+                placeholder="Ex. Chargé de la vie associative"
+                value={form.fonction}
+                onChange={handleChange}
+                error={errors.fonction}
+              />
+              <Input
+                label="Organisme"
+                name="organisme"
+                placeholder="Ex. Université ou association"
+                value={form.organisme}
+                onChange={handleChange}
+                error={errors.organisme}
+              />
+            </>
+          )}
 
           <Input
             label="Mot de passe"
@@ -252,7 +279,7 @@ export default function RegisterPage() {
 
         <div style={{ marginTop: 22 }}>
           <Button type="submit" block size="lg" loading={submitting}>
-            Créer mon compte étudiant
+            {role === 'etudiant' ? 'Créer mon compte étudiant' : 'Envoyer ma demande organisateur'}
           </Button>
         </div>
       </form>

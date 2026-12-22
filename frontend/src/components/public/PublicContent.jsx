@@ -41,10 +41,10 @@ export function ClubLogo({ club, eager = false }) {
   </div>
 }
 
-export function ClubCard({ club, index = 0 }) {
+export function ClubCard({ club, index = 0, featured = false }) {
   const tones = ['blue', 'cyan', 'coral', 'blue']
-  return <article className={'public-club-card tone-' + tones[index % tones.length]}>
-    <div className="public-club-card__head"><ClubLogo club={club} /><Icon name="clubs" size={18} /></div>
+  return <article className={'public-club-card tone-' + tones[index % tones.length] + (featured ? ' public-club-card--featured' : '')}>
+    <div className="public-club-card__head"><ClubLogo club={club} />{featured ? <span className="public-club-card__state"><span aria-hidden="true" />Club actif</span> : <Icon name="clubs" size={18} />}</div>
     <div className="public-club-card__copy">
       {club.categorie && <p className="public-tag">{club.categorie}</p>}
       <h3>{club.nom}</h3>
@@ -52,8 +52,8 @@ export function ClubCard({ club, index = 0 }) {
     </div>
     <div className="public-club-card__foot">
       {club.membres_count != null && <span><Icon name="user" size={16} />{pluralize(club.membres_count, 'membre')}</span>}
-      <Link to={'/clubs/' + club.id_club} className="public-text-link" aria-label={'Voir détails : ' + club.nom}>
-        Voir détails <Icon name="chevronRight" size={17} />
+      <Link to={'/clubs/' + club.id_club} className={featured ? 'public-club-card__discover' : 'public-text-link'} aria-label={'Découvrir : ' + club.nom}>
+        {featured ? 'Découvrir' : 'Voir détails'} <Icon name="arrowUpRight" size={17} />
       </Link>
     </div>
   </article>
@@ -72,31 +72,40 @@ export function EventFacts({ event }) {
   </ul>
 }
 
-export function EventVisual({ event, index = 0 }) {
+export function EventVisual({ event, index = 0, featured = false }) {
   const date = campusDate(event.date_debut)
   const [failed, setFailed] = useState(false)
   const parts = date ? Object.fromEntries(eventDate.formatToParts(date).map(({ type, value }) => [type, value])) : {}
-  return <div className={'public-event-visual tone-' + ['blue', 'coral', 'cyan'][index % 3]} aria-hidden="true">
-    {event.image_url && !failed ? <img src={event.image_url} alt="" loading="lazy" onError={() => setFailed(true)} />
+  return <div className={'public-event-visual tone-' + ['blue', 'coral', 'cyan'][index % 3] + (featured ? ' public-event-visual--cover' : '')} aria-hidden="true">
+    {(event.images?.[0]?.url || event.image_url) && !failed ? <img src={event.images?.[0]?.url || event.image_url} alt="" loading="lazy" onError={() => setFailed(true)} />
       : <div className="public-event-date">
         <Icon name="calendar" size={19} />
         {date && <><strong>{parts.day}</strong><span>{parts.month}</span></>}
       </div>}
+    {featured && date && (event.images?.[0]?.url || event.image_url) && !failed && <div className="public-event-stamp"><strong>{parts.day}</strong><span>{parts.month}</span></div>}
   </div>
 }
 
-export function EventCard({ event, index }) {
-  return <article className="public-event-card">
-    <EventVisual event={event} index={index} />
+export function EventCard({ event, index, featured = false }) {
+  const creator = event.createur
+  return <article className={'public-event-card' + (featured ? ' public-event-card--featured' : '')}>
+    <EventVisual event={event} index={index} featured={featured} />
     <div className="public-event-card__copy">
-      <p className="public-tag">Événement</p>
+      <p className="public-tag">{featured ? event.club?.nom || 'Événement universitaire' : 'Événement'}</p>
       <h3>{event.titre}</h3>
-      <p className="public-event-card__club">{event.club?.nom || 'Événement universitaire'}</p>
+      {!featured && <><p className="public-event-card__club">{event.club?.nom || 'Événement universitaire'}</p>
+        <p className="event-creator">Créé par {creator?.nom_complet || 'un membre du campus'} · {creator?.role_libelle || 'Créateur'}</p></>}
       <EventFacts event={event} />
-      <p className={'public-status public-status--' + event.inscriptions_statut}>{eventStatus[event.inscriptions_statut] || 'Publié'}</p>
-      <Link to={'/evenements/' + event.id_evenement} className="public-text-link" aria-label={'Voir détails : ' + event.titre}>
-        Voir détails <Icon name="chevronRight" size={17} />
-      </Link>
+      {featured && <div className="public-event-author">
+        <span className="public-event-author__avatar" aria-hidden="true">{creator?.nom_complet?.trim().split(/\s+/).slice(0, 2).map((name) => name[0]).join('') || <Icon name="user" size={18} />}</span>
+        <div><p><span className="sr-only">Créé par </span>{creator?.nom_complet || 'Un membre du campus'}</p><span>{creator?.role_libelle || 'Créateur'}</span></div>
+      </div>}
+      <div className="public-event-card__foot">
+        <p className={'public-status public-status--' + event.inscriptions_statut}>{eventStatus[event.inscriptions_statut] || 'Publié'}</p>
+        <Link to={'/evenements/' + event.id_evenement} className="public-text-link" aria-label={'Voir détails : ' + event.titre}>
+          Voir détails <Icon name="arrowUpRight" size={17} />
+        </Link>
+      </div>
     </div>
   </article>
 }

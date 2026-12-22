@@ -13,23 +13,16 @@ export default function OperationsDashboard({ data, role }) {
     ['checkCircle', 'Événements publiés', stats.evenements_publies, 'cyan'],
     ['xCircle', 'Événements annulés', stats.evenements_annules, 'coral'],
     ['clubs', 'Inscriptions confirmées', stats.inscriptions, 'blue'],
-    ['briefcase', 'Matériels au catalogue', stats.materiels, 'navy'],
-    ['adhesions', 'Réservations actives', stats.reservations, 'cyan'],
-    ['clock', 'Demandes de réservation en attente', stats.demandes_reservation_en_attente, 'coral'],
   ] : role === 'organisateur' ? [
     ['calendar', 'Mes événements', stats.evenements, 'blue'],
     ['clubs', 'Participants confirmés', stats.inscriptions, 'cyan'],
     ['clock', 'Présences à confirmer', stats.presences_en_attente, 'coral'],
     ['checkCircle', 'Présences enregistrées', stats.presences, 'cyan'],
-    ['briefcase', 'Mes réservations actives', stats.reservations, 'navy'],
-    ['clock', 'Demandes de réservation en attente', stats.demandes_reservation_en_attente, 'coral'],
     ['mail', 'Messages non lus', stats.messages_non_lus, 'coral'],
   ] : [
     ['calendar', 'Événements publiés', stats.evenements_publies, 'blue'],
     ['adhesions', 'Mes inscriptions actives', stats.inscriptions, 'cyan'],
     ['checkCircle', 'Mes présences', stats.presences, 'cyan'],
-    ['briefcase', 'Mes réservations actives', stats.reservations, 'navy'],
-    ['clock', 'Mes demandes en attente', stats.demandes_reservation_en_attente, 'coral'],
     ['bell', 'Notifications non lues', stats.notifications_non_lues, 'coral'],
     ['mail', 'Messages non lus', stats.messages_non_lus, 'blue'],
   ]
@@ -48,9 +41,6 @@ export default function OperationsDashboard({ data, role }) {
       {role === 'etudiant' ? <Card><div className="card__header"><h2 className="card__title">Mes inscriptions récentes</h2><Link to="/inscriptions">Tout voir</Link></div>
         <div className="card__body">{data.inscriptions.length ? <div className="club-mini-list">{data.inscriptions.map((item) => <Link className="club-mini" key={item.id_inscription} to={'/evenements/' + item.id_evenement}><div className="club-mini__body"><p className="club-mini__name">{item.evenement?.titre}</p><p className="club-mini__meta">{formatDateTime(item.date_inscription)}</p></div><OperationBadge status={item.statut_presence} /></Link>)}</div> : <EmptyState icon="adhesions" title="Aucune inscription" />}</div>
       </Card> : null}
-      <Card><div className="card__header"><h2 className="card__title">Réservations récentes</h2><Link to="/reservations">Tout voir</Link></div>
-        <div className="card__body">{data.reservations.length ? <div className="club-mini-list">{data.reservations.map((item) => <Link className="club-mini" key={item.id_reservation} to="/reservations"><div className="club-mini__body"><p className="club-mini__name">{item.materiel?.nom}</p><p className="club-mini__meta">{item.quantite} unité(s) · {formatDateTime(item.date_debut)}</p></div><OperationBadge status={item.statut} /></Link>)}</div> : <EmptyState icon="briefcase" title="Aucune réservation" />}</div>
-      </Card>
       {role === 'administrateur' ? <Card><div className="card__header"><h2 className="card__title">Activité récente</h2></div><div className="card__body">
         {data.activites.length ? <div className="activity-list">{data.activites.map((item) => <article key={item.id_historique} className="activity-item"><div className="activity-item__body"><p className="activity-item__title">{item.description}</p><p className="activity-item__meta">{formatDateTime(item.date_activite)}</p></div></article>)}</div> : <EmptyState icon="clock" title="Aucune activité récente" />}
       </div></Card> : null}

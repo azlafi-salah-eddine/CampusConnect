@@ -24,7 +24,6 @@ class AdminUserResource extends JsonResource
             'prenom' => $this->prenom,
             'nom_complet' => $this->nom_complet,
             'email' => $this->email,
-            'telephone' => $this->telephone,
             'photo_profil' => $this->photo_url,
             'role' => $this->role,
             'role_label' => $this->roleLabel(),
@@ -82,7 +81,7 @@ class AdminUserResource extends JsonResource
     private function activationPayload(?OrganizerActivation $activation): array
     {
         if (! $activation) {
-            return ['status' => 'non_requise', 'label' => 'Compte historique — sans activation', 'sent_at' => null, 'activated_at' => null];
+            return ['status' => 'non_requise', 'label' => 'Compte actif — sans activation', 'sent_at' => null, 'activated_at' => null];
         }
 
         if ($activation->activated_at) {

@@ -147,7 +147,6 @@ export default function ResponsibleDesignationPage() {
           />
           <div>
             <p className="data-table__name">{designation.etudiant?.nom_complet}</p>
-            <p className="data-table__meta">CNE {designation.etudiant?.CNE}</p>
           </div>
         </div>
       ),
@@ -299,7 +298,7 @@ export default function ResponsibleDesignationPage() {
                           {data.responsable.etudiant?.nom_complet}
                         </p>
                         <p className="responsible-card__meta">
-                          CNE {data.responsable.etudiant?.CNE} · désigné le{' '}
+                          Désigné le{' '}
                           {formatDate(data.responsable.date_designation)}
                         </p>
                       </div>
@@ -368,8 +367,7 @@ export default function ResponsibleDesignationPage() {
                             ) : null}
                           </p>
                           <p className="member-item__meta">
-                            CNE {membre.CNE} · {membre.filiere || 'Filière non renseignée'}
-                            {membre.niveau ? ` · ${membre.niveau}` : ''}
+                            {membre.filiere || 'Filière non renseignée'}
                           </p>
                         </div>
                         <Button

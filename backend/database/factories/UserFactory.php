@@ -6,7 +6,6 @@ use App\Models\Etudiant;
 use App\Models\User;
 use Illuminate\Database\Eloquent\Factories\Factory;
 use Illuminate\Support\Facades\Hash;
-use Illuminate\Support\Str;
 
 /**
  * @extends Factory<User>
@@ -45,9 +44,7 @@ class UserFactory extends Factory
 
             Etudiant::create([
                 'id_utilisateur' => $user->id_utilisateur,
-                'CNE' => 'CNE'.Str::upper(Str::random(10)),
                 'filiere' => 'Génie informatique',
-                'niveau' => '3ème année',
                 'departement' => 'Informatique',
             ]);
         });

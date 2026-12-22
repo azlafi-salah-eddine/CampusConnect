@@ -14,7 +14,7 @@ class NotificationController extends Controller
 {
     private function owned(ListRequest $request): Builder
     {
-        return Notification::where('id_destinataire', $request->user()->getKey())->where('canal_envoi', 'in_app');
+        return Notification::inMvp()->where('id_destinataire', $request->user()->getKey())->where('canal_envoi', 'in_app');
     }
 
     public function index(ListRequest $request): AnonymousResourceCollection

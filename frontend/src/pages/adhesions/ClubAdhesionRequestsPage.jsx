@@ -80,9 +80,7 @@ export default function ClubAdhesionRequestsPage() {
           <div>
             <p className="data-table__name">{demande.etudiant?.nom_complet}</p>
             <p className="data-table__meta">
-              {[demande.etudiant?.CNE ? `CNE ${demande.etudiant.CNE}` : null, demande.etudiant?.email]
-                .filter(Boolean)
-                .join(' · ')}
+              {demande.etudiant?.email}
             </p>
           </div>
         </div>
@@ -90,13 +88,12 @@ export default function ClubAdhesionRequestsPage() {
     },
     {
       key: 'filiere',
-      label: 'Filière / Niveau',
+      label: 'Filière',
       render: (demande) => (
         <>
           <p className="data-table__name" style={{ fontWeight: 500 }}>
             {demande.etudiant?.filiere || '—'}
           </p>
-          <p className="data-table__meta">{demande.etudiant?.niveau || 'Niveau non renseigné'}</p>
         </>
       ),
     },

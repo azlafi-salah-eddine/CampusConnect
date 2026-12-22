@@ -1,3 +1,4 @@
+import FiliereSelect from '../../components/FiliereSelect'
 import { useCallback, useEffect, useState } from 'react'
 import Alert from '../../components/Alert'
 import Avatar from '../../components/Avatar'
@@ -27,7 +28,7 @@ import {
 import { formatDate } from '../../utils/format'
 
 const EMPTY_FILTERS = { q: '', role: '', statut: '', verification: '', page: 1, per_page: 10 }
-const EMPTY_ORGANIZER = { nom: '', prenom: '', email: '', telephone: '', fonction: '', organisme: '' }
+const EMPTY_ORGANIZER = { nom: '', prenom: '', email: '', fonction: '', organisme: '' }
 
 const ROLE_TONES = { etudiant: 'blue', organisateur: 'cyan', administrateur: 'navy' }
 const VERIFICATION_TONES = { verifiee: 'cyan', en_attente: 'coral', non_requise: 'muted' }
@@ -56,11 +57,7 @@ function editFormFrom(user) {
     nom: user?.nom || '',
     prenom: user?.prenom || '',
     email: user?.email || '',
-    telephone: user?.telephone || '',
-    CNE: profil.CNE || '',
-    filiere: profil.filiere || '',
-    niveau: profil.niveau || '',
-    departement: profil.departement || '',
+    id_filiere: profil.id_filiere || '',
     fonction: profil.fonction || '',
     organisme: profil.organisme || '',
     niveau_acces: profil.niveau_acces || '',
@@ -78,16 +75,12 @@ function buildEditPayload(form, role) {
     nom: form.nom.trim(),
     prenom: form.prenom.trim(),
     email: form.email.trim().toLowerCase(),
-    telephone: form.telephone.trim() || null,
   }
 
   if (role === 'etudiant') {
     return {
       ...base,
-      CNE: form.CNE.trim(),
-      filiere: form.filiere.trim() || null,
-      niveau: form.niveau.trim() || null,
-      departement: form.departement.trim() || null,
+      ...(form.id_filiere ? { id_filiere: Number(form.id_filiere) } : {}),
     }
   }
 
@@ -245,7 +238,6 @@ export default function UserManagementPage() {
       const result = await createOrganizer({
         ...createForm,
         email: createForm.email.trim().toLowerCase(),
-        telephone: createForm.telephone.trim() || null,
       })
 
       if (result.data?.mail_sent) {
@@ -606,23 +598,6 @@ export default function UserManagementPage() {
                   <span className="info-row__label">Adresse e-mail</span>
                   <span className="info-row__value">{detail.email}</span>
                 </div>
-                <div className="info-row">
-                  <span className="info-row__label">Téléphone</span>
-                  <span className="info-row__value">{detail.telephone || '—'}</span>
-                </div>
-
-                {detail.role === 'etudiant' ? (
-                  <>
-                    <div className="info-row">
-                      <span className="info-row__label">CNE</span>
-                      <span className="info-row__value mono">{detail.profil?.CNE || '—'}</span>
-                    </div>
-                    <div className="info-row">
-                      <span className="info-row__label">Département</span>
-                      <span className="info-row__value">{detail.profil?.departement || '—'}</span>
-                    </div>
-                  </>
-                ) : null}
 
                 {detail.role === 'organisateur' ? (
                   <>
@@ -652,10 +627,6 @@ export default function UserManagementPage() {
                     <div className="info-row">
                       <span className="info-row__label">Filière</span>
                       <span className="info-row__value">{detail.profil?.filiere || '—'}</span>
-                    </div>
-                    <div className="info-row">
-                      <span className="info-row__label">Niveau d’études</span>
-                      <span className="info-row__value">{detail.profil?.niveau || '—'}</span>
                     </div>
                   </>
                 ) : null}
@@ -769,48 +740,10 @@ export default function UserManagementPage() {
                 }
                 required
               />
-              <Input
-                label="Téléphone"
-                name="telephone"
-                type="tel"
-                icon="phone"
-                value={editForm.telephone}
-                onChange={handleEditChange}
-                error={editErrors.telephone}
-                containerClassName="field--full"
-              />
 
               {editTarget.role === 'etudiant' ? (
                 <>
-                  <Input
-                    label="CNE"
-                    name="CNE"
-                    value={editForm.CNE}
-                    onChange={handleEditChange}
-                    error={editErrors.CNE}
-                    required
-                  />
-                  <Input
-                    label="Filière"
-                    name="filiere"
-                    value={editForm.filiere}
-                    onChange={handleEditChange}
-                    error={editErrors.filiere}
-                  />
-                  <Input
-                    label="Niveau"
-                    name="niveau"
-                    value={editForm.niveau}
-                    onChange={handleEditChange}
-                    error={editErrors.niveau}
-                  />
-                  <Input
-                    label="Département"
-                    name="departement"
-                    value={editForm.departement}
-                    onChange={handleEditChange}
-                    error={editErrors.departement}
-                  />
+                  <FiliereSelect name="id_filiere" value={editForm.id_filiere} onChange={handleEditChange} error={editErrors.id_filiere} current={editTarget?.profil} />
                 </>
               ) : null}
 
@@ -901,16 +834,6 @@ export default function UserManagementPage() {
               containerClassName="field--full"
               hint="Le lien d’activation sera envoyé à cette adresse."
               required
-            />
-            <Input
-              label="Téléphone"
-              name="telephone"
-              type="tel"
-              icon="phone"
-              value={createForm.telephone}
-              onChange={handleCreateChange}
-              error={createErrors.telephone}
-              containerClassName="field--full"
             />
             <Input
               label="Fonction"

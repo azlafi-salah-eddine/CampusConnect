@@ -57,6 +57,10 @@ export function AuthProvider({ children }) {
     return authService.register(payload)
   }, [])
 
+  const registerOrganizer = useCallback(async (payload) => {
+    return authService.registerOrganizer(payload)
+  }, [])
+
   const logout = useCallback(async () => {
     try {
       await authService.logout()
@@ -78,6 +82,7 @@ export function AuthProvider({ children }) {
     isAuthenticated: Boolean(user),
     login,
     register,
+    registerOrganizer,
     logout,
     refresh,
     reloadProfile,

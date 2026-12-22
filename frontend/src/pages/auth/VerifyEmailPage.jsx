@@ -6,16 +6,19 @@ import Icon from '../../components/Icons'
 import Input from '../../components/Input'
 import OtpInput from '../../components/OtpInput'
 import AuthLayout from '../../layouts/AuthLayout'
+import useAuth from '../../hooks/useAuth'
 import useToast from '../../hooks/useToast'
 import { resendOtp, verifyEmail } from '../../services/authService'
 import { maskEmail } from '../../utils/format'
 
-const UNIVERSITY_EMAIL = /^[^@\s]+@usms\.ac\.ma$/i
+const ANY_EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
 
 export default function VerifyEmailPage() {
   const { state } = useLocation()
   const navigate = useNavigate()
   const toast = useToast()
+  const { updateUser } = useAuth()
+  const role = state?.role === 'organisateur' ? 'organisateur' : 'etudiant'
   const [email, setEmail] = useState(state?.email || '')
   const [editingEmail, setEditingEmail] = useState(!state?.email)
   const [code, setCode] = useState('')
@@ -24,6 +27,7 @@ export default function VerifyEmailPage() {
   const [errors, setErrors] = useState({})
   const [busy, setBusy] = useState(false)
   const [success, setSuccess] = useState(false)
+  const [pendingApproval, setPendingApproval] = useState(false)
   const [remaining, setRemaining] = useState(state?.resend_after || 0)
 
   useEffect(() => {
@@ -39,9 +43,9 @@ export default function VerifyEmailPage() {
     const next = {}
 
     if (!normalizedEmail) {
-      next.email = 'L’adresse e-mail universitaire est obligatoire.'
-    } else if (!UNIVERSITY_EMAIL.test(normalizedEmail)) {
-      next.email = 'Utilisez votre adresse universitaire se terminant par @usms.ac.ma.'
+      next.email = 'L’adresse e-mail est obligatoire.'
+    } else if (!ANY_EMAIL.test(normalizedEmail)) {
+      next.email = 'L’adresse e-mail n’est pas valide.'
     }
 
     if (code.length !== 6) {
@@ -58,7 +62,7 @@ export default function VerifyEmailPage() {
 
     if (!validate()) {
       if (email.trim() === '') setEditingEmail(true)
-      setError('Vérifiez l’adresse universitaire et saisissez les 6 chiffres du code.')
+      setError('Vérifiez l’adresse email et saisissez les 6 chiffres du code.')
       return
     }
 
@@ -66,6 +70,23 @@ export default function VerifyEmailPage() {
 
     try {
       const result = await verifyEmail(normalizedEmail, code)
+      const data = result.data || {}
+
+      if (data.account_created && data.user) {
+        updateUser(data.user)
+        setSuccess(true)
+        toast.success('Adresse vérifiée', result.message)
+        window.setTimeout(() => navigate('/dashboard/etudiant', { replace: true }), 600)
+        return
+      }
+
+      if (data.pending_approval) {
+        setPendingApproval(true)
+        setSuccess(true)
+        toast.success('Adresse vérifiée', result.message)
+        return
+      }
+
       setSuccess(true)
       toast.success('Adresse vérifiée', result.message)
       window.setTimeout(() => navigate('/login', { replace: true }), 1200)
@@ -80,9 +101,9 @@ export default function VerifyEmailPage() {
   const resend = async () => {
     setError('')
 
-    if (!normalizedEmail || !UNIVERSITY_EMAIL.test(normalizedEmail)) {
+    if (!normalizedEmail || !ANY_EMAIL.test(normalizedEmail)) {
       setEditingEmail(true)
-      setErrors({ email: 'Saisissez d’abord votre adresse universitaire.' })
+      setErrors({ email: 'Saisissez d’abord votre adresse email.' })
       return
     }
 
@@ -112,11 +133,14 @@ export default function VerifyEmailPage() {
           <Icon name="shield" size={22} />
         </span>
         <div>
-          <p className="auth-card__eyebrow">Vérification universitaire</p>
+          <p className="auth-card__eyebrow">
+            {role === 'organisateur' ? 'Vérification de votre email' : 'Vérification universitaire'}
+          </p>
           <h1 className="auth-card__title">Vérification de votre adresse e-mail</h1>
           <p className="auth-card__subtitle">
-            Un code à six chiffres a été envoyé à votre adresse universitaire. Il est valable
-            5 minutes.
+            {role === 'organisateur'
+              ? 'Un code à six chiffres a été envoyé à votre adresse email. Après validation, votre demande sera transmise à l’administration.'
+              : 'Un code à six chiffres a été envoyé à votre adresse universitaire. Il est valable 5 minutes.'}
           </p>
         </div>
       </div>
@@ -127,9 +151,14 @@ export default function VerifyEmailPage() {
         </Alert>
       ) : null}
 
-      {success ? (
+      {success && pendingApproval ? (
+        <Alert variant="success" className="auth-alert" title="Demande transmise">
+          Votre adresse est vérifiée. Votre demande d’inscription organisateur est en attente de validation
+          par l’administration. Vous recevrez un email dès qu’elle aura été traitée.
+        </Alert>
+      ) : success ? (
         <Alert variant="success" className="auth-alert" title="Adresse vérifiée">
-          Votre adresse est confirmée. Redirection vers la page de connexion…
+          Votre adresse est confirmée. Redirection vers votre espace…
         </Alert>
       ) : null}
 
@@ -139,10 +168,11 @@ export default function VerifyEmailPage() {
         </Alert>
       ) : null}
 
+      {!pendingApproval ? (
       <form onSubmit={submit} className="stack" noValidate>
         {editingEmail ? (
           <Input
-            label="Adresse universitaire"
+            label={role === 'etudiant' ? 'Adresse universitaire' : 'Adresse email'}
             type="email"
             name="email"
             autoComplete="email"
@@ -152,8 +182,8 @@ export default function VerifyEmailPage() {
               setEmail(event.target.value)
               setErrors((current) => ({ ...current, email: undefined }))
             }}
-            placeholder="prenom.nom@usms.ac.ma"
-            hint="Adresse @usms.ac.ma uniquement"
+            placeholder={role === 'etudiant' ? 'prenom.nom@usms.ac.ma' : 'prenom.nom@exemple.com'}
+            hint={role === 'etudiant' ? 'Adresse @usms.ac.ma uniquement' : 'Adresse utilisée lors de votre inscription'}
             error={errors.email}
             disabled={busy || success}
             required
@@ -220,6 +250,7 @@ export default function VerifyEmailPage() {
           </button>
         </div>
       </form>
+      ) : null}
 
       <div className="auth-card__footer">
         <Link to="/login">Retour à la connexion</Link>

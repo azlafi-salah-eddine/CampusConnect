@@ -16,7 +16,6 @@ class UserResource extends JsonResource
             'prenom' => $this->prenom,
             'nom_complet' => $this->nom_complet,
             'email' => $this->email,
-            'telephone' => $this->telephone,
             'photo_profil' => $this->photo_url,
             'statut' => $this->statut,
             'date_creation' => $this->date_creation?->toIso8601String(),

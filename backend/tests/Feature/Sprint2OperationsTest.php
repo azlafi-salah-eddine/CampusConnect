@@ -7,12 +7,10 @@ use App\Models\Categorie;
 use App\Models\DesignationResponsable;
 use App\Models\Evenement;
 use App\Models\Inscription;
-use App\Models\Materiel;
 use App\Models\Notification;
 use Illuminate\Foundation\Testing\DatabaseTransactions;
 use Illuminate\Support\Facades\DB;
 use Laravel\Sanctum\Sanctum;
-use PHPUnit\Framework\Attributes\TestWith;
 use Tests\Concerns\CreatesEduLinkUsers;
 use Tests\TestCase;
 
@@ -120,113 +118,6 @@ class Sprint2OperationsTest extends TestCase
         $this->getJson('/api/participation-history?statut=present')->assertOk()->assertJsonCount(1, 'data');
         $this->getJson('/api/events/'.$event->getKey().'/attendance-history')->assertForbidden();
         $this->travelBack();
-    }
-
-    public function test_reservation_requests_respect_stock_and_admin_decisions(): void
-    {
-        $category = Categorie::factory()->create();
-        Sanctum::actingAs($this->createAdministrateur());
-        $materialId = $this->postJson('/api/equipment', ['nom' => 'Projecteur', 'quantite_totale' => 2, 'etat' => 'disponible', 'id_categorie' => $category->getKey()])
-            ->assertCreated()->assertJsonPath('data.categorie.id_categorie', $category->getKey())->json('data.id_materiel');
-        $this->assertDatabaseHas('MATERIEL', ['id_materiel' => $materialId, 'id_categorie' => $category->getKey()]);
-        $this->postJson('/api/reservations', ['id_materiel' => $materialId, 'date_debut' => now()->addDay()->toDateTimeString(), 'date_fin' => now()->addDay()->addHours(2)->toDateTimeString(), 'quantite' => 1])->assertForbidden();
-        $student = $this->createEtudiant();
-        Sanctum::actingAs($student);
-        $payload = ['id_materiel' => $materialId, 'date_debut' => now()->addDay()->toDateTimeString(), 'date_fin' => now()->addDay()->addHours(2)->toDateTimeString(), 'quantite' => 2];
-        $requestId = $this->postJson('/api/reservations', $payload)->assertCreated()
-            ->assertJsonPath('data.statut', 'en_attente')->json('data.id_demande_reservation');
-        $this->assertDatabaseHas('DEMANDE_RESERVATION', ['id_demande_reservation' => $requestId, 'id_materiel' => $materialId, 'id_utilisateur' => $student->getKey()]);
-        $this->assertDatabaseCount('RESERVATION', 0);
-        $this->postJson('/api/reservations', array_merge($payload, ['quantite' => 1]))->assertUnprocessable();
-        $this->getJson('/api/dashboard/student')->assertOk()->assertJsonPath('data.operations.stats.demandes_reservation_en_attente', 1);
-        Sanctum::actingAs($this->createOrganisateur());
-        $this->postJson('/api/reservation-requests/'.$requestId.'/decision', ['decision' => 'acceptee'])->assertForbidden();
-        $this->getJson('/api/reservations')->assertOk()->assertJsonCount(0, 'data');
-
-        $administrator = $this->createAdministrateur();
-        Sanctum::actingAs($administrator);
-        $this->getJson('/api/reservation-requests')->assertOk()->assertJsonCount(1, 'data');
-        $this->getJson('/api/dashboard/admin')->assertOk()->assertJsonPath('data.operations.stats.demandes_reservation_en_attente', 1);
-        $reservationId = $this->postJson('/api/reservation-requests/'.$requestId.'/decision', ['decision' => 'acceptee'])
-            ->assertOk()->assertJsonPath('data.statut', 'acceptee')->json('data.id_reservation');
-        $this->getJson('/api/dashboard/admin')->assertOk()->assertJsonPath('data.operations.stats.demandes_reservation_en_attente', 0);
-        $this->assertDatabaseHas('RESERVATION', ['id_reservation' => $reservationId, 'id_materiel' => $materialId, 'id_utilisateur' => $student->getKey(), 'statut' => 'confirmee']);
-        $this->assertDatabaseHas('NOTIFICATION', ['id_destinataire' => $student->getKey(), 'type_notification' => 'decision_reservation', 'canal_envoi' => 'in_app']);
-
-        Sanctum::actingAs($student);
-        $this->getJson('/api/reservations')->assertOk()->assertJsonCount(1, 'data');
-        $this->postJson('/api/reservations/'.$reservationId.'/cancel')->assertOk()->assertJsonPath('data.statut', 'annulee');
-
-        $organizer = $this->createOrganisateur();
-        Sanctum::actingAs($organizer);
-        $secondRequestId = $this->postJson('/api/reservations', $payload)->assertCreated()
-            ->assertJsonPath('data.statut', 'en_attente')->json('data.id_demande_reservation');
-        Sanctum::actingAs($administrator);
-        $this->postJson('/api/reservation-requests/'.$secondRequestId.'/decision', ['decision' => 'refusee'])
-            ->assertOk()->assertJsonPath('data.statut', 'refusee')->assertJsonPath('data.id_reservation', null);
-        $this->assertDatabaseCount('RESERVATION', 1);
-        $this->assertDatabaseHas('DEMANDE_RESERVATION', ['id_demande_reservation' => $secondRequestId, 'statut' => 'refusee', 'id_administrateur_decision' => $administrator->getKey()]);
-        $this->assertDatabaseHas('NOTIFICATION', ['id_destinataire' => $organizer->getKey(), 'type_notification' => 'decision_reservation', 'canal_envoi' => 'in_app']);
-    }
-
-    public function test_only_request_owner_can_cancel_a_pending_reservation_and_cancellation_releases_stock(): void
-    {
-        $material = Materiel::factory()->create(['quantite_totale' => 1]);
-        $owner = $this->createEtudiant();
-        $otherStudent = $this->createEtudiant();
-        $payload = [
-            'id_materiel' => $material->getKey(),
-            'date_debut' => now()->addDay()->toDateTimeString(),
-            'date_fin' => now()->addDay()->addHours(2)->toDateTimeString(),
-            'quantite' => 1,
-        ];
-
-        Sanctum::actingAs($owner);
-        $requestId = $this->postJson('/api/reservations', $payload)->assertCreated()->json('data.id_demande_reservation');
-
-        Sanctum::actingAs($otherStudent);
-        $this->getJson('/api/reservation-requests')->assertOk()->assertJsonCount(0, 'data');
-        $this->postJson('/api/reservation-requests/'.$requestId.'/cancel')->assertForbidden();
-        $this->postJson('/api/reservations', $payload)->assertUnprocessable();
-
-        Sanctum::actingAs($owner);
-        $this->postJson('/api/reservation-requests/'.$requestId.'/cancel')->assertOk()->assertJsonPath('data.statut', 'annulee');
-        $this->assertDatabaseHas('DEMANDE_RESERVATION', ['id_demande_reservation' => $requestId, 'statut' => 'annulee']);
-
-        Sanctum::actingAs($otherStudent);
-        $this->postJson('/api/reservations', $payload)->assertCreated()->assertJsonPath('data.statut', 'en_attente');
-    }
-
-    public function test_admin_cannot_accept_expired_or_deactivated_reservation_requests(): void
-    {
-        $material = Materiel::factory()->create(['quantite_totale' => 2]);
-        $student = $this->createEtudiant();
-        $payload = [
-            'id_materiel' => $material->getKey(),
-            'date_debut' => now()->addHour()->toDateTimeString(),
-            'date_fin' => now()->addHours(2)->toDateTimeString(),
-            'quantite' => 1,
-        ];
-
-        Sanctum::actingAs($student);
-        $expiredId = $this->postJson('/api/reservations', $payload)->assertCreated()->json('data.id_demande_reservation');
-        $inactiveId = $this->postJson('/api/reservations', array_merge($payload, ['date_debut' => now()->addHours(3)->toDateTimeString(), 'date_fin' => now()->addHours(4)->toDateTimeString()]))
-            ->assertCreated()->json('data.id_demande_reservation');
-
-        $student->update(['statut' => 'desactive']);
-        $administrator = $this->createAdministrateur();
-        Sanctum::actingAs($administrator);
-
-        $this->travelTo(now()->addHours(2)->addMinute());
-        $this->postJson('/api/reservation-requests/'.$expiredId.'/decision', ['decision' => 'acceptee'])
-            ->assertOk()->assertJsonPath('data.statut', 'refusee')->assertJsonPath('data.id_reservation', null);
-        $this->postJson('/api/reservation-requests/'.$inactiveId.'/decision', ['decision' => 'acceptee'])
-            ->assertOk()->assertJsonPath('data.statut', 'refusee')->assertJsonPath('data.id_reservation', null);
-        $this->travelBack();
-
-        $this->assertDatabaseCount('RESERVATION', 0);
-        $this->assertDatabaseHas('DEMANDE_RESERVATION', ['id_demande_reservation' => $expiredId, 'statut' => 'refusee']);
-        $this->assertDatabaseHas('DEMANDE_RESERVATION', ['id_demande_reservation' => $inactiveId, 'statut' => 'refusee']);
     }
 
     public function test_notifications_are_personal_in_app_and_can_be_marked_read(): void
@@ -353,36 +244,6 @@ class Sprint2OperationsTest extends TestCase
         $this->getJson('/api/events/'.$event->getKey())->assertOk()->assertJsonPath('data.permissions.inscrire', false);
     }
 
-    public function test_equipment_edit_cannot_remove_capacity_committed_to_future_reservations(): void
-    {
-        $material = Materiel::factory()->create(['quantite_totale' => 3]);
-        Sanctum::actingAs($this->createEtudiant());
-        $this->postJson('/api/equipment', ['nom' => 'Interdit', 'quantite_totale' => 1, 'etat' => 'disponible'])->assertForbidden();
-        $this->postJson('/api/reservations', ['id_materiel' => $material->getKey(), 'quantite' => 2,
-            'date_debut' => now()->addDay()->toIso8601String(), 'date_fin' => now()->addDay()->addHours(2)->toIso8601String()])->assertCreated();
-        Sanctum::actingAs($this->createAdministrateur());
-        $payload = ['nom' => $material->nom, 'quantite_totale' => 1, 'etat' => 'disponible', 'id_categorie' => $material->id_categorie];
-        $this->putJson('/api/equipment/'.$material->getKey(), $payload)->assertUnprocessable();
-        $this->putJson('/api/equipment/'.$material->getKey(), array_merge($payload, ['quantite_totale' => 3, 'etat' => 'maintenance']))->assertUnprocessable();
-        $this->putJson('/api/equipment/'.$material->getKey(), array_merge($payload, ['quantite_totale' => 4]))->assertOk();
-        $this->assertDatabaseHas('MATERIEL', ['id_materiel' => $material->getKey(), 'quantite_totale' => 4, 'etat' => 'disponible']);
-    }
-
-    public function test_reservation_and_availability_use_the_same_instant_when_an_offset_is_supplied(): void
-    {
-        $material = Materiel::factory()->create(['quantite_totale' => 1]);
-        Sanctum::actingAs($this->createEtudiant());
-        $start = now()->addDays(2)->startOfHour();
-        $end = $start->copy()->addHours(2);
-        $this->postJson('/api/reservations', ['id_materiel' => $material->getKey(), 'quantite' => 1,
-            'date_debut' => $start->copy()->setTimezone('+02:00')->toIso8601String(),
-            'date_fin' => $end->copy()->setTimezone('+02:00')->toIso8601String()])->assertCreated();
-        $this->assertDatabaseHas('DEMANDE_RESERVATION', ['id_materiel' => $material->getKey(), 'date_debut' => $start->toDateTimeString(), 'date_fin' => $end->toDateTimeString()]);
-        $query = http_build_query(['date_debut' => $start->copy()->setTimezone('-04:00')->toIso8601String(), 'date_fin' => $end->copy()->setTimezone('-04:00')->toIso8601String()]);
-        $this->getJson('/api/equipment/'.$material->getKey().'?'.$query)->assertOk()->assertJsonPath('data.quantite_disponible', 0);
-        $this->getJson('/api/equipment?date_debut='.$start->toDateString())->assertUnprocessable()->assertJsonValidationErrors('date_fin');
-    }
-
     public function test_dashboard_distinguishes_past_and_future_events_on_the_same_day(): void
     {
         $this->travelTo(today()->setTime(12, 0));
@@ -414,7 +275,7 @@ class Sprint2OperationsTest extends TestCase
             ->assertJsonPath('data.stats.clubs_rejoints', 7)->assertJsonPath('data.stats.demandes_en_attente', 2)
             ->assertJsonPath('data.stats.clubs_disponibles', 9)
             ->assertJsonCount(6, 'data.activites_recentes')->assertJsonCount(6, 'data.clubs_disponibles');
-        foreach (['categories', 'messages/contacts', 'events/managed-clubs', 'participation-history'] as $path) {
+        foreach (['messages/contacts', 'events/managed-clubs', 'participation-history'] as $path) {
             $this->getJson('/api/'.$path)->assertOk()->assertJsonStructure(['data', 'links', 'meta' => ['current_page', 'last_page', 'total', 'per_page']]);
         }
     }
@@ -424,72 +285,10 @@ class Sprint2OperationsTest extends TestCase
         $student = $this->createEtudiant(['statut' => 'desactive']);
         $club = $this->createClub($this->createAdministrateur());
         Sanctum::actingAs($student);
-        foreach (['events', 'equipment', 'reservations', 'reservation-requests', 'notifications', 'messages/contacts', 'dashboard/student', 'dashboard/operations', 'profile', 'clubs', 'clubs/'.$club->getKey(), 'adhesions', 'clubs/'.$club->getKey().'/adhesions'] as $path) {
+        foreach (['events', 'notifications', 'messages/contacts', 'dashboard/student', 'dashboard/operations', 'profile', 'clubs', 'clubs/'.$club->getKey(), 'adhesions', 'clubs/'.$club->getKey().'/adhesions'] as $path) {
             $this->getJson('/api/'.$path)->assertForbidden()->assertJsonPath('code', 'ACCOUNT_DISABLED');
         }
         $this->putJson('/api/profile', ['prenom' => 'Interdit'])->assertForbidden()->assertJsonPath('code', 'ACCOUNT_DISABLED');
         $this->assertDatabaseHas('UTILISATEUR', ['id_utilisateur' => $student->getKey(), 'prenom' => $student->prenom]);
-    }
-
-    public function test_admin_creates_and_renames_equipment_category_without_changing_equipment_links(): void
-    {
-        Sanctum::actingAs($this->createAdministrateur());
-        $id = $this->postJson('/api/categories', ['nom_categorie' => 'Audiovisuel', 'description' => 'Matériel de projection'])
-            ->assertCreated()->assertJsonPath('data.nom_categorie', 'Audiovisuel')->json('data.id_categorie');
-        $equipment = Materiel::factory()->create(['id_categorie' => $id]);
-
-        $this->patchJson('/api/categories/'.$id, ['nom_categorie' => 'Projection', 'description' => 'Projecteurs et écrans', 'id_categorie' => 999999])
-            ->assertOk()->assertJsonPath('data.id_categorie', $id)->assertJsonPath('data.nom_categorie', 'Projection');
-
-        $this->assertDatabaseHas('CATEGORIE', ['id_categorie' => $id, 'nom_categorie' => 'Projection', 'description' => 'Projecteurs et écrans']);
-        $this->assertDatabaseHas('MATERIEL', ['id_materiel' => $equipment->getKey(), 'id_categorie' => $id]);
-        $this->getJson('/api/equipment/'.$equipment->getKey())->assertOk()->assertJsonPath('data.categorie.nom_categorie', 'Projection');
-        $this->putJson('/api/categories/'.$id, ['nom_categorie' => 'Projection'])->assertOk();
-    }
-
-    public function test_category_validation_rejects_duplicate_and_missing_names_without_modifying_existing_data(): void
-    {
-        Sanctum::actingAs($this->createAdministrateur());
-        $first = Categorie::factory()->create(['nom_categorie' => 'Informatique']);
-        $second = Categorie::factory()->create(['nom_categorie' => 'Sonorisation']);
-
-        $this->postJson('/api/categories', ['nom_categorie' => 'Informatique'])->assertUnprocessable()->assertJsonValidationErrors('nom_categorie');
-        $this->patchJson('/api/categories/'.$second->getKey(), ['nom_categorie' => $first->nom_categorie])
-            ->assertUnprocessable()->assertJsonValidationErrors('nom_categorie');
-        $this->patchJson('/api/categories/'.$second->getKey(), [])->assertUnprocessable()->assertJsonValidationErrors('nom_categorie');
-        $this->patchJson('/api/categories/999999', ['nom_categorie' => 'Autre'])->assertNotFound();
-
-        $this->assertDatabaseHas('CATEGORIE', ['id_categorie' => $second->getKey(), 'nom_categorie' => 'Sonorisation']);
-        $this->assertSame(1, Categorie::where('nom_categorie', 'Informatique')->count());
-    }
-
-    #[TestWith(['guest'])]
-    #[TestWith(['student'])]
-    #[TestWith(['organizer'])]
-    #[TestWith(['disabled_admin'])]
-    public function test_equipment_category_writes_are_reserved_to_active_administrators(string $role): void
-    {
-        $category = Categorie::factory()->create();
-        $user = match ($role) {
-            'student' => $this->createEtudiant(),
-            'organizer' => $this->createOrganisateur(),
-            'disabled_admin' => $this->createAdministrateur(['statut' => 'desactive']),
-            default => null,
-        };
-        if ($user) {
-            Sanctum::actingAs($user);
-        }
-
-        foreach (['/api/categories', '/api/categories/'.$category->getKey()] as $path) {
-            $response = $this->json($path === '/api/categories' ? 'POST' : 'PATCH', $path, ['nom_categorie' => 'Interdit']);
-            if ($role === 'guest') {
-                $response->assertUnauthorized();
-            } else {
-                $response->assertForbidden();
-            }
-        }
-
-        $this->assertDatabaseHas('CATEGORIE', ['id_categorie' => $category->getKey(), 'nom_categorie' => $category->nom_categorie]);
-        $this->assertDatabaseMissing('CATEGORIE', ['nom_categorie' => 'Interdit']);
     }
 }

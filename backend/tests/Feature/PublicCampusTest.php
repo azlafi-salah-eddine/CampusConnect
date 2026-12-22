@@ -78,6 +78,13 @@ class PublicCampusTest extends TestCase
             'lieu' => $event->lieu,
             'statut' => 'publie',
             'inscriptions_statut' => 'ouvertes',
+            'images' => [],
+            'createur' => [
+                'id_utilisateur' => $responsible->getKey(),
+                'nom_complet' => $responsible->nom_complet,
+                'role' => 'responsable_club',
+                'role_libelle' => 'Responsable de club',
+            ],
             'club' => ['id_club' => $club->getKey(), 'nom' => $club->nom],
         ]]);
         $this->getJson('/api/public/events/'.$started->getKey())->assertOk()->assertJsonPath('data.inscriptions_statut', 'fermees');

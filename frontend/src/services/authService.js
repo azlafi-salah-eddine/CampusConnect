@@ -16,6 +16,13 @@ export async function register(payload) {
   return { ...data.data, message: data.message }
 }
 
+export async function registerOrganizer(payload) {
+  await ensureCsrf()
+  const { data } = await api.post('/api/auth/register-organizer', payload)
+
+  return { ...data.data, message: data.message }
+}
+
 export async function verifyEmail(email, code) {
   const { data } = await api.post('/api/auth/verify-email', { email, code })
   return data

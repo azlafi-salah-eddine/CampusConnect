@@ -10,14 +10,8 @@ const FEATURES = [
     text: 'Découvrez les clubs de votre campus et rejoignez ceux qui vous ressemblent.',
   },
   {
-    icon: 'adhesions',
-    tone: 'cyan',
-    title: 'Des demandes suivies en temps réel',
-    text: 'Suivez chaque demande d’adhésion et son statut, sans relance ni papier.',
-  },
-  {
     icon: 'shield',
-    tone: 'coral',
+    tone: 'cyan',
     title: 'Un espace pour chaque rôle',
     text: 'Étudiants, organisateurs et administrateurs disposent d’outils dédiés.',
   },

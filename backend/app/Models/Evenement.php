@@ -22,7 +22,37 @@ class Evenement extends Model
 
     protected function casts(): array
     {
-        return ['date_debut' => 'date:Y-m-d', 'date_fin' => 'date:Y-m-d', 'date_limite_inscription' => 'datetime', 'date_creation' => 'datetime', 'date_modification' => 'datetime', 'capacite_maximale' => 'integer'];
+        return ['images' => 'array', 'date_debut' => 'date:Y-m-d', 'date_fin' => 'date:Y-m-d', 'date_limite_inscription' => 'datetime', 'date_creation' => 'datetime', 'date_modification' => 'datetime', 'capacite_maximale' => 'integer'];
+    }
+
+    public function imageResources(): array
+    {
+        return array_map(fn (string $path): array => [
+            'id' => basename($path),
+            'url' => route('events.images.show', ['evenement' => $this->getKey(), 'image' => basename($path)]),
+        ], $this->images ?? []);
+    }
+
+    public function creatorSummary(): ?array
+    {
+        if (! $this->createur) {
+            return null;
+        }
+
+        $role = $this->id_club !== null && $this->createur->etudiant !== null
+            ? 'responsable_club'
+            : ($this->createur->organisateur !== null ? 'organisateur' : null);
+
+        return [
+            'id_utilisateur' => $this->createur->getKey(),
+            'nom_complet' => $this->createur->nom_complet,
+            'role' => $role,
+            'role_libelle' => match ($role) {
+                'responsable_club' => 'Responsable de club',
+                'organisateur' => 'Organisateur',
+                default => 'Créateur',
+            },
+        ];
     }
 
     public function startsAt(): Carbon
@@ -34,6 +64,15 @@ class Evenement extends Model
     {
         return $this->statut === 'publie' && $this->startsAt()->gt(now())
             && (! $this->date_limite_inscription || $this->date_limite_inscription->gt(now()));
+    }
+
+    public function registrationStatus(): string
+    {
+        return match (true) {
+            ! $this->acceptsRegistrations() => 'fermees',
+            (int) $this->inscriptions_count >= $this->capacite_maximale => 'complet',
+            default => 'ouvertes',
+        };
     }
 
     public function club(): BelongsTo
